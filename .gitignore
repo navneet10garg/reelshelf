@@ -1,0 +1,13 @@
+# Personal data: never commit
+data/
+.env
+*.db
+*.db-*
+
+# Large downloads
+models/*
+!models/.gitkeep
+.venv/
+
+node_modules/
+.DS_Store

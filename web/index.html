@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#3e3a8c">
+<title>ReelShelf</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/app.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <div class="brand-row">
+    <h1 class="brand"><span class="mark" aria-hidden="true"></span>ReelShelf <small id="total"></small></h1>
+    <nav class="tabs" aria-label="Views">
+      <button data-view="library" aria-current="page">Library</button>
+      <button data-view="resources">Resources</button>
+      <button data-view="inspiration">Inspiration</button>
+      <button data-view="creators">Creators</button>
+      <button data-view="queue">Queue <span id="queueBadge" class="badge" hidden></span></button>
+    </nav>
+    <div class="actions">
+      <button class="btn ghost" id="openSetup" type="button">Setup</button>
+      <button class="btn" id="openAdd" type="button">Add reels</button>
+    </div>
+  </div>
+  <div id="controls">
+    <input class="search" id="q" type="search" placeholder="Search  ( / )" aria-label="Search" autocomplete="off">
+    <div class="filters">
+      <div class="row" id="rowKind"><span class="label">Kind</span></div>
+      <div class="row" id="rowTopic"><span class="label">Topics</span></div>
+    </div>
+    <div class="bar"><span id="count"></span><button class="link" id="clear" type="button">Clear</button></div>
+  </div>
+</header>
+
+<div class="banner" id="importBanner" hidden>
+  <p id="importText"></p>
+  <div><button class="btn" id="importYes" type="button">Add them</button> <button class="btn ghost" id="importNo" type="button">Cancel</button></div>
+</div>
+
+<main id="main"></main>
+
+<dialog id="reader" aria-label="Entry">
+  <div class="sheet">
+    <div class="sheet-head"><span class="meta" id="readerMeta"></span><span class="head-actions"><button class="btn ghost small danger" id="readerDelete" type="button">Remove</button><button class="btn ghost small" data-close type="button">Close</button></span></div>
+    <div class="sheet-body" id="readerBody"></div>
+  </div>
+</dialog>
+
+<dialog id="add" aria-labelledby="addTitle">
+  <div class="sheet narrow">
+    <div class="sheet-head"><strong id="addTitle">Add reels</strong><button class="btn ghost small" data-close type="button">Close</button></div>
+    <div class="sheet-body">
+      <h3>Import your Saved list</h3>
+      <ol class="steps">
+        <li>Drag this button to your bookmarks bar: <a class="bookmarklet" id="bookmarklet" href="#">Send saved to ReelShelf</a></li>
+        <li>On Instagram, open <strong>Profile → Saved → All posts</strong>.</li>
+        <li>Click the bookmark. It scrolls your Saved list and brings the reel links back here. Run it again any time; only new saves are added.</li>
+      </ol>
+      <p class="hint">It runs in your own logged-in Instagram tab and reads only the list of links. No password or cookie leaves the page.</p>
+      <h3>Or paste links</h3>
+      <textarea id="addUrls" rows="4" placeholder="https://www.instagram.com/reel/…"></textarea>
+      <div class="split"><span class="hint" id="addResult" role="status"></span><button class="btn" id="addSubmit" type="button">Add</button></div>
+      <h3>From your phone</h3>
+      <p class="hint"><strong>Android:</strong> install this page as an app (Chrome menu → Install) and it appears in Instagram's Share sheet. <strong>iPhone:</strong> Share → Copy link, then paste above.</p>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="setup" aria-labelledby="setupTitle">
+  <div class="sheet narrow">
+    <div class="sheet-head"><strong id="setupTitle">Setup</strong><button class="btn ghost small" data-close type="button">Close</button></div>
+    <div class="sheet-body" id="setupBody"><p class="hint">Checking…</p></div>
+  </div>
+</dialog>
+</body>
+</html>

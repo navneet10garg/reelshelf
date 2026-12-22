@@ -1,0 +1,137 @@
+// The four stages for one reel. Each returns normally on success, throws SkipError to drop the reel
+// from the library (with a reason), or throws any other error to mark it failed.
+import { readFileSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync, copyFileSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { join } from 'node:path';
+import { config, paths, ROOT } from './config.mjs';
+import { askClaude } from './claude.mjs';
+import * as store from './db.mjs';
+import { isoDate } from './text.mjs';
+
+export class SkipError extends Error {}
+export class RateLimitError extends Error {}
+
+export function run(cmd, args, { cwd } = {}) {
+  return new Promise((resolve, reject) => {
+    const p = spawn(cmd, args, { cwd, stdio: ['ignore', 'pipe', 'pipe'] });
+    let out = '', err = '';
+    p.stdout.on('data', d => { out += d; });
+    p.stderr.on('data', d => { err += d; if (err.length > 20000) err = err.slice(-20000); });
+    p.on('error', e => reject(new Error(`${cmd}: ${e.code === 'ENOENT' ? 'not installed or not on PATH' : e.message}`)));
+    p.on('close', code => (code === 0 ? resolve(out)
+      : reject(new Error(`${cmd} exited ${code}: ${err.trim().split('\n').filter(Boolean).slice(-2).join(' ').slice(0, 400)}`))));
+  });
+}
+
+const workDir = id => join(paths.work, id);
+const prompt = name => readFileSync(join(ROOT, 'prompts', name), 'utf8');
+const ENTRY_SCHEMA = JSON.parse(prompt('entry.schema.json'));
+const TRIAGE_SCHEMA = {
+  type: 'object', additionalProperties: false, required: ['relevant', 'kind', 'reason'],
+  properties: { relevant: { type: 'boolean' }, kind: { type: 'string', enum: ['ai', 'tech', 'product', 'design', 'article', 'off-topic'] }, reason: { type: 'string' } },
+};
+
+// 1. Download the video and its metadata from Instagram (the only Instagram request per reel).
+export async function download(reel) {
+  const dir = workDir(reel.id);
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  if (!existsSync(join(dir, 'info.json')) && /\/p\//.test(reel.url)) {
+    // A /p/ link can be a photo, a carousel or a single video: look before downloading.
+    const items = await galleryItems(reel);
+    const isVideo = i => i.extension === 'mp4' || !!i.video_url;
+    if (items.length !== 1 || !isVideo(items[0])) return downloadImages(reel, dir, items);
+  }
+  if (!existsSync(join(dir, 'info.json'))) {
+    try {
+      await run(config.ytdlp, [...(config.cookiesFromBrowser ? ['--cookies-from-browser', config.cookiesFromBrowser] : []),
+        '--no-playlist', '--playlist-items', '1', '-f', 'bv*[height<=1080]+ba/b', '--merge-output-format', 'mp4',
+        '--write-info-json', '-o', join(dir, 'video.%(ext)s'), reel.url]);
+    } catch (e) {
+      if (/No video formats found/i.test(e.message)) return downloadImages(reel, dir);
+      if (/429|rate.?limit|login required|Please wait a few minutes/i.test(e.message)) throw new RateLimitError(e.message);
+      if (/not available|removed|private|does not exist/i.test(e.message)) throw new SkipError('reel is unavailable (deleted or private)');
+      throw e;
+    }
+    const infoFile = readdirSync(dir).find(f => f.endsWith('.info.json'));
+    const info = JSON.parse(readFileSync(join(dir, infoFile), 'utf8'));
+    const slim = { caption: info.description || '', creator: info.uploader || info.channel || '', handle: info.channel || info.uploader_id || '',
+      duration: info.duration || null, upload_date: isoDate(info.upload_date) };
+    writeFileSync(join(dir, 'info.json'), JSON.stringify(slim, null, 1));
+    rmSync(join(dir, infoFile), { force: true });
+  }
+  const slim = JSON.parse(readFileSync(join(dir, 'info.json'), 'utf8'));
+  store.update(reel.id, { caption: slim.caption, creator: slim.creator, handle: slim.handle, duration: slim.duration, upload_date: slim.upload_date });
+  if (config.maxAgeDays && !reel.force && slim.upload_date) {
+    const cutoff = new Date(Date.now() - config.maxAgeDays * 864e5).toISOString().slice(0, 10);
+    if (slim.upload_date < cutoff) throw new SkipError(`posted ${slim.upload_date}, outside the ${config.maxAgeDays}-day window`);
+  }
+}
+
+// Photo and carousel posts: yt-dlp only fetches video, so gallery-dl fetches the slides (up to 20).
+const cookieArgs = () => [...(config.cookiesFromBrowser ? ['--cookies-from-browser', config.cookiesFromBrowser] : []), '--sleep-request', '3-6'];
+const galleryError = e => {
+  // Instagram answers bursts with 401 or 429 even for a valid login: hold the queue rather than fail the post.
+  if (/401|429|rate.?limit|checkpoint|challenge/i.test(e.message)) return new RateLimitError(e.message);
+  if (/NotFoundError|404|not available/i.test(e.message)) return new SkipError('post is unavailable (deleted or private)');
+  return e;
+};
+async function galleryItems(reel) {
+  try {
+    const out = JSON.parse(await run(config.gallerydl, [...cookieArgs(), '-j', reel.url]));
+    // gallery-dl reports extraction errors as [-1, {error, message}] entries, with exit code 0.
+    const err = out.find(i => i[0] === -1);
+    if (err) throw new Error(`gallery-dl ${err[1].error}: ${err[1].message}`);
+    return out.map(i => i[i.length - 1]).filter(m => m && typeof m === 'object' && 'post_shortcode' in m);
+  } catch (e) { throw galleryError(e); }
+}
+async function downloadImages(reel, dir, items) {
+  readdirSync(dir).filter(f => f.endsWith('.info.json') || f.startsWith('video.')).forEach(f => rmSync(join(dir, f), { force: true }));
+  items = items || await galleryItems(reel);
+  if (!items.length) throw new SkipError('post is unavailable (deleted or private)');
+  try {
+    await run(config.gallerydl, [...cookieArgs(), '--range', '1-20', '-D', join(dir, 'images'), '-f', '{num:>02}.{extension}', reel.url]);
+  } catch (e) { throw galleryError(e); }
+  const meta = items[0];
+  const slim = { caption: meta.description || '', creator: meta.fullname || meta.username || '', handle: meta.username || '',
+    duration: null, upload_date: String(meta.post_date || meta.date || '').slice(0, 10) || null, images: true };
+  writeFileSync(join(dir, 'info.json'), JSON.stringify(slim, null, 1));
+  store.update(reel.id, { caption: slim.caption, creator: slim.creator, handle: slim.handle, duration: null, upload_date: slim.upload_date });
+}
+
+const isImagePost = id => { try { return !!JSON.parse(readFileSync(join(workDir(id), 'info.json'), 'utf8')).images; } catch { return false; } };
+
+// 2. Cheap topic check on the caption, before any transcription or research.
+export async function triage(reel) {
+  if (reel.force) return;
+  const r = store.get(reel.id);
+  const t = await askClaude({
+    prompt: (isImagePost(reel.id) ? prompt('triage-images.md') : prompt('triage.md')).replace('{{CREATOR}}', `${r.creator || ''} (@${r.handle || ''})`).replace('{{CAPTION}}', (r.caption || '(no caption)').slice(0, 3000)),
+    schema: TRIAGE_SCHEMA, model: config.triageModel, cwd: workDir(reel.id), timeoutMs: 3 * 60 * 1000,
+  });
+  if (!t.relevant) throw new SkipError(`off-topic: ${t.reason}`);
+  store.update(reel.id, { kind: t.kind === 'off-topic' ? null : t.kind });
+}
+
+// 3. Frames, colours and transcript, all on this machine.
+export async function perceive(reel) {
+  await run(config.python, [join(ROOT, 'worker', 'perceive.py'), workDir(reel.id), '--models', config.modelsDir]);
+}
+
+// 4. The research agent writes the library entry.
+export async function analyze(reel) {
+  const dir = workDir(reel.id);
+  const entry = await askClaude({ prompt: prompt('entry.md'), schema: ENTRY_SCHEMA, model: config.entryModel, cwd: dir, web: true });
+  if (!entry.relevant && !reel.force) throw new SkipError(entry.skip_reason || 'not useful as text');
+  // Keep only the key frames, as thumbnails; drop the video and everything else.
+  const frames = existsSync(join(dir, 'frames')) ? readdirSync(join(dir, 'frames')).sort() : [];
+  let keep = (entry.key_frames || []).filter(f => frames.includes(f)).slice(0, 4);
+  if (!keep.length && frames.length) keep = [frames[Math.min(1, frames.length - 1)]];
+  const media = join(paths.media, reel.id);
+  rmSync(media, { recursive: true, force: true });
+  mkdirSync(media, { recursive: true, mode: 0o700 });
+  keep.forEach(f => copyFileSync(join(dir, 'frames', f), join(media, f)));
+  entry.key_frames = keep;
+  store.update(reel.id, { entry, kind: entry.kind, title: entry.title });
+}
+
+export function cleanup(id) { rmSync(workDir(id), { recursive: true, force: true }); }
