@@ -9,6 +9,11 @@ import { config, paths, ROOT } from './config.mjs';
 import * as store from './db.mjs';
 import { events, start, queueState, setPaused } from './queue.mjs';
 import { parseReelUrl } from './text.mjs';
+import { save as saveSettings, publicSettings, getState, setState } from './settings.mjs';
+import * as instagram from './instagram.mjs';
+import { runDigest } from './digest-run.mjs';
+import { channels } from './deliver.mjs';
+import { localDate } from './digest.mjs';
 
 const WEB = join(ROOT, 'web');
 const LOOPBACK = ['127.0.0.1', 'localhost', '::1'];
@@ -95,7 +100,7 @@ async function api(req, res, url) {
   if (method !== 'GET' && method !== 'HEAD' && !sameOrigin(req)) return send(res, 403, { error: 'cross-origin request blocked' });
 
   if (parts[1] === 'reels' && parts.length === 2) {
-    if (method === 'GET') return send(res, 200, { reels: store.list(), queue: queueState() });
+    if (method === 'GET') return send(res, 200, { reels: store.list(), queue: queueState(), sync: instagram.syncState(), settings: publicSettings() });
     if (method === 'POST') {
       const body = await readJson(req);
       const input = Array.isArray(body.urls) ? body.urls : String(body.urls || '').split(/\s+/);
@@ -127,7 +132,7 @@ async function api(req, res, url) {
     }
     if (parts[3] === 'retry' && method === 'POST') {
       const body = await readJson(req);
-      store.update(id, { status: 'queued', step: reel.status === 'failed' ? reel.step : 'download', error: null, attempts: 0,
+      store.update(id, { status: 'queued', step: reel.status === 'failed' ? reel.step : 'triage', error: null, attempts: 0,
         skip_reason: null, force: body.force ? 1 : reel.force });
       events.emit('reel', { reel: store.publicRow(store.get(id)), queue: queueState() });
       return send(res, 200, { ok: true });
@@ -139,15 +144,36 @@ async function api(req, res, url) {
     if (body.retryFailed) { store.db.exec(`UPDATE reels SET status='queued', error=NULL, attempts=0 WHERE status='failed'`); }
     return send(res, 200, queueState());
   }
+  if (parts[1] === 'settings') {
+    if (method === 'GET') return send(res, 200, { ...publicSettings(), channels: channels(), lastDigestDay: getState('lastDigestDay') || null });
+    if (method === 'POST') { const s = saveSettings(await readJson(req)); events.emit('settings', s); return send(res, 200, { ...s, channels: channels() }); }
+  }
+  if (parts[1] === 'instagram' && method === 'POST') {
+    const body = await readJson(req);
+    if (parts[2] === 'check') {
+      if (body.instagramUser !== undefined || body.cookiesFromBrowser !== undefined)
+        saveSettings({ instagramUser: body.instagramUser ?? config.instagramUser, cookiesFromBrowser: body.cookiesFromBrowser ?? config.cookiesFromBrowser });
+      return send(res, 200, await instagram.check());
+    }
+    if (parts[2] === 'sync') return send(res, 200, await instagram.sync({ full: !!body.full }));
+  }
+  if (parts[1] === 'digest' && method === 'POST') {
+    const body = await readJson(req);
+    const logs = [];
+    const r = await runDigest({ test: parts[2] === 'test', only: body.channel || null, log: l => logs.push(l) });
+    if (!r.count) return send(res, 400, { error: parts[2] === 'test' ? 'There are no entries yet. Process a few posts first.' : 'Nothing new since the last digest.' });
+    if (parts[2] === 'now') setState('lastDigestDay', localDate());
+    return send(res, 200, { ...r, logs });
+  }
   if (parts[1] === 'status' && method === 'GET') return send(res, 200, { ...(await doctor()), queue: queueState() });
   if (parts[1] === 'events' && method === 'GET') {
     res.writeHead(200, { ...SECURITY_HEADERS, 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' });
     const write = (event, data) => res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
-    const onReel = d => write('reel', d), onQueue = d => write('queue', d), onRemoved = id => write('removed', { id });
-    events.on('reel', onReel); events.on('queue', onQueue); events.on('removed', onRemoved);
+    const onReel = d => write('reel', d), onQueue = d => write('queue', d), onRemoved = id => write('removed', { id }), onSync = d => write('sync', d);
+    events.on('reel', onReel); events.on('queue', onQueue); events.on('removed', onRemoved); instagram.syncEvents.on('sync', onSync);
     const ping = setInterval(() => res.write(': ping\n\n'), 25000);
     write('queue', queueState());
-    req.on('close', () => { clearInterval(ping); events.off('reel', onReel); events.off('queue', onQueue); events.off('removed', onRemoved); });
+    req.on('close', () => { clearInterval(ping); events.off('reel', onReel); events.off('queue', onQueue); events.off('removed', onRemoved); instagram.syncEvents.off('sync', onSync); });
     return;
   }
   return send(res, 404, { error: 'unknown endpoint' });
@@ -183,4 +209,21 @@ server.listen(config.port, config.host, () => {
   console.log(`ReelShelf running at http://${shown.includes(':') ? `[${shown}]` : shown}:${config.port}`);
   console.log(`Entries by Claude (${config.entryModel}) through the local Claude Code CLI`);
   start();
+  instagram.startAutoSync();
+  startDigestSchedule();
 });
+
+// Posts found by a Saved-list sync show up in the app as they arrive.
+instagram.syncEvents.on('added', id => events.emit('reel', { reel: store.publicRow(store.get(id)), queue: queueState() }));
+
+// Daily digest while the app runs: once a day, at or after digestTime (local).
+function startDigestSchedule() {
+  setInterval(async () => {
+    if (!config.digestEnabled) return;
+    const now = new Date(), today = localDate(now);
+    const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    if (hhmm < config.digestTime || getState('lastDigestDay') === today) return;
+    setState('lastDigestDay', today);
+    try { await runDigest({ log: l => console.log(l) }); } catch (e) { console.error(`[digest] ${e.message}`); }
+  }, 60 * 1000).unref();
+}

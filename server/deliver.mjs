@@ -1,12 +1,15 @@
-// Delivery channels for the daily digest. Each is optional and configured in .env.
-// Plain fetch, no SDKs.
+// Delivery channels for the daily digest. Each is optional; set them in the app (Settings) or in .env.
+// Slack and email are free. WhatsApp goes through Twilio, which charges per message.
+// Plain fetch and a small SMTP client, no SDKs.
 import { config } from './config.mjs';
+import { sendMail } from './mail.mjs';
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 export function channels() {
   const out = [];
   if (config.slackWebhookUrl) out.push('slack');
+  if (config.smtpHost && config.smtpUser && config.smtpPass && config.mailTo) out.push('email');
   const twilio = [config.twilioAccountSid, config.twilioAuthToken, config.whatsappFrom, config.whatsappTo];
   if (twilio.every(Boolean)) out.push('whatsapp');
   else if (twilio.some(Boolean)) console.warn('[digest] WhatsApp needs all of TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_WHATSAPP_FROM and WHATSAPP_TO; skipping it');
@@ -44,4 +47,10 @@ export async function sendWhatsApp(messages) {
       await sleep(1500);
     }
   }
+}
+
+// One email per digest: the full document as HTML, with a plain-text copy.
+export async function sendEmail({ subject, text, html }) {
+  await sendMail({ host: config.smtpHost, port: config.smtpPort, user: config.smtpUser, pass: config.smtpPass,
+    from: config.mailFrom || config.smtpUser, to: config.mailTo, subject, text, html });
 }

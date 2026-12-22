@@ -1,5 +1,6 @@
 // SQLite storage (node:sqlite, no extra dependency). One row per saved reel.
-// Each reel moves through stages: download → triage → perceive → analyze → done (or skipped / failed).
+// Each post moves through stages: triage → download → perceive → analyze → done (or skipped / failed).
+// media: 'video', 'images' (photo or carousel) or NULL (not known yet).
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { config, paths } from './config.mjs';
@@ -27,7 +28,7 @@ CREATE INDEX IF NOT EXISTS reels_status ON reels(status);
 `);
 // Columns added after the first version.
 const have = new Set(db.prepare('PRAGMA table_info(reels)').all().map(c => c.name));
-for (const [col, type] of [['handle', 'TEXT'], ['kind', 'TEXT'], ['entry', 'TEXT'], ['skip_reason', 'TEXT'], ['attempts', 'INTEGER NOT NULL DEFAULT 0']]) {
+for (const [col, type] of [['handle', 'TEXT'], ['kind', 'TEXT'], ['entry', 'TEXT'], ['skip_reason', 'TEXT'], ['attempts', 'INTEGER NOT NULL DEFAULT 0'], ['media', 'TEXT']]) {
   if (!have.has(col)) db.exec(`ALTER TABLE reels ADD COLUMN ${col} ${type}`);
 }
 // One row per digest that was delivered; the latest period_end is where the next digest starts.
@@ -46,7 +47,7 @@ CREATE TABLE IF NOT EXISTS digests (
 // starts, so scripts that only read the library (the digest) don't touch reels another process is working on.
 export const requeueInterrupted = () => db.exec(`UPDATE reels SET status = 'queued' WHERE status = 'processing'`);
 
-export const STAGES = ['download', 'triage', 'perceive', 'analyze'];
+export const STAGES = ['triage', 'download', 'perceive', 'analyze'];
 const COLUMNS = new Set(['url', 'status', 'step', 'error', 'force', 'title', 'creator', 'handle', 'upload_date', 'duration',
   'caption', 'kind', 'entry', 'skip_reason', 'attempts']);
 
@@ -59,8 +60,11 @@ export function update(id, fields) {
 
 export const get = id => db.prepare('SELECT * FROM reels WHERE id = ?').get(id);
 // Next reel waiting for a stage. Newest saves first (they were added in Saved-list order).
-export const nextFor = stage => db.prepare(`SELECT * FROM reels WHERE status = 'queued' AND COALESCE(step, 'download') = ? ORDER BY rowid LIMIT 1`).get(stage);
-export const insert = (id, url) => db.prepare('INSERT OR IGNORE INTO reels (id, url, step) VALUES (?, ?, ?)').run(id, url, 'download').changes > 0;
+export const nextFor = stage => db.prepare(`SELECT * FROM reels WHERE status = 'queued' AND COALESCE(step, 'triage') = ? ORDER BY rowid LIMIT 1`).get(stage);
+export const insert = (id, url) => db.prepare('INSERT OR IGNORE INTO reels (id, url, step) VALUES (?, ?, ?)').run(id, url, 'triage').changes > 0;
+// From the Saved-list import, which already knows the caption and creator.
+export const insertSaved = r => db.prepare(`INSERT OR IGNORE INTO reels (id, url, step, caption, creator, handle, upload_date, media)
+  VALUES (?, ?, 'triage', ?, ?, ?, ?, ?)`).run(r.id, r.url, r.caption ?? '', r.creator || null, r.handle || null, r.upload_date || null, r.media || null).changes > 0;
 export const remove = id => db.prepare('DELETE FROM reels WHERE id = ?').run(id).changes > 0;
 
 export function counts() {
@@ -75,7 +79,7 @@ export function publicRow(r) {
   if (!r) return r;
   return {
     id: r.id, url: r.url, status: r.status, step: r.step, error: r.error, title: r.title, creator: r.creator, handle: r.handle,
-    upload_date: r.upload_date, duration: r.duration, kind: r.kind, skip_reason: r.skip_reason, added_at: r.added_at,
+    upload_date: r.upload_date, duration: r.duration, kind: r.kind, media: r.media, skip_reason: r.skip_reason, added_at: r.added_at,
     entry: r.entry ? JSON.parse(r.entry) : null,
   };
 }

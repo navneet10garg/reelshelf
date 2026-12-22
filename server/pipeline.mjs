@@ -31,11 +31,13 @@ const TRIAGE_SCHEMA = {
   properties: { relevant: { type: 'boolean' }, kind: { type: 'string', enum: ['ai', 'tech', 'product', 'design', 'article', 'off-topic'] }, reason: { type: 'string' } },
 };
 
-// 1. Download the video and its metadata from Instagram (the only Instagram request per reel).
+// 2. Download the video (or the slides) for a post that passed the topic check.
 export async function download(reel) {
   const dir = workDir(reel.id);
   mkdirSync(dir, { recursive: true, mode: 0o700 });
-  if (!existsSync(join(dir, 'info.json')) && /\/p\//.test(reel.url)) {
+  const known = store.get(reel.id)?.media;
+  if (!existsSync(join(dir, 'info.json')) && known === 'images') return downloadImages(reel, dir);
+  if (!existsSync(join(dir, 'info.json')) && !known && /\/p\//.test(reel.url)) {
     // A /p/ link can be a photo, a carousel or a single video: look before downloading.
     const items = await galleryItems(reel);
     const isVideo = i => i.extension === 'mp4' || !!i.video_url;
@@ -95,18 +97,25 @@ async function downloadImages(reel, dir, items) {
   const slim = { caption: meta.description || '', creator: meta.fullname || meta.username || '', handle: meta.username || '',
     duration: null, upload_date: String(meta.post_date || meta.date || '').slice(0, 10) || null, images: true };
   writeFileSync(join(dir, 'info.json'), JSON.stringify(slim, null, 1));
-  store.update(reel.id, { caption: slim.caption, creator: slim.creator, handle: slim.handle, duration: null, upload_date: slim.upload_date });
+  store.update(reel.id, { caption: slim.caption, creator: slim.creator, handle: slim.handle, duration: null, upload_date: slim.upload_date, media: 'images' });
 }
 
-const isImagePost = id => { try { return !!JSON.parse(readFileSync(join(workDir(id), 'info.json'), 'utf8')).images; } catch { return false; } };
-
-// 2. Cheap topic check on the caption, before any transcription or research.
+// 1. Cheap topic check on the caption, before anything is downloaded.
 export async function triage(reel) {
   if (reel.force) return;
-  const r = store.get(reel.id);
+  let r = store.get(reel.id);
+  // Links added by hand arrive without a caption, and a single /p/ item may be a photo or a video: look it up.
+  if (r.caption == null || (!r.media && /\/p\//.test(r.url))) {
+    const items = await galleryItems(reel);
+    if (!items.length) throw new SkipError('post is unavailable (deleted or private)');
+    const m = items[0], isVideo = i => i.extension === 'mp4' || !!i.video_url;
+    store.update(reel.id, { caption: m.description || '', creator: m.fullname || m.username || null, handle: m.username || null,
+      upload_date: String(m.post_date || m.date || '').slice(0, 10) || null, media: items.length === 1 && isVideo(items[0]) ? 'video' : 'images' });
+    r = store.get(reel.id);
+  }
   const t = await askClaude({
-    prompt: (isImagePost(reel.id) ? prompt('triage-images.md') : prompt('triage.md')).replace('{{CREATOR}}', `${r.creator || ''} (@${r.handle || ''})`).replace('{{CAPTION}}', (r.caption || '(no caption)').slice(0, 3000)),
-    schema: TRIAGE_SCHEMA, model: config.triageModel, cwd: workDir(reel.id), timeoutMs: 3 * 60 * 1000,
+    prompt: (r.media === 'images' ? prompt('triage-images.md') : prompt('triage.md')).replace('{{CREATOR}}', `${r.creator || ''} (@${r.handle || ''})`).replace('{{CAPTION}}', (r.caption || '(no caption)').slice(0, 3000)),
+    schema: TRIAGE_SCHEMA, model: config.triageModel, cwd: (mkdirSync(workDir(reel.id), { recursive: true, mode: 0o700 }), workDir(reel.id)), timeoutMs: 3 * 60 * 1000,
   });
   if (!t.relevant) throw new SkipError(`off-topic: ${t.reason}`);
   store.update(reel.id, { kind: t.kind === 'off-topic' ? null : t.kind });

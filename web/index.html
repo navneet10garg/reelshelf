@@ -14,26 +14,27 @@
 <body>
 <header class="top">
   <div class="brand-row">
-    <h1 class="brand"><span class="mark" aria-hidden="true"></span>ReelShelf <small id="total"></small></h1>
-    <nav class="tabs" aria-label="Views">
+    <h1 class="brand"><span class="mark" aria-hidden="true"></span>ReelShelf</h1>
+    <nav class="tabs" aria-label="Views" id="tabs" hidden>
       <button data-view="library" aria-current="page">Library</button>
-      <button data-view="resources">Resources</button>
+      <button data-view="resources">Links</button>
       <button data-view="inspiration">Inspiration</button>
       <button data-view="creators">Creators</button>
-      <button data-view="queue">Queue <span id="queueBadge" class="badge" hidden></span></button>
+      <button data-view="queue">Progress <span id="queueBadge" class="badge" hidden></span></button>
     </nav>
     <div class="actions">
-      <button class="btn ghost" id="openSetup" type="button">Setup</button>
-      <button class="btn" id="openAdd" type="button">Add reels</button>
+      <button class="pill idle" id="statusPill" type="button" hidden><span class="dot"></span><span id="statusText"></span></button>
+      <button class="btn ghost" id="openAdd" type="button" hidden>+ Add</button>
+      <button class="btn ghost" id="openSettings" type="button" aria-label="Settings">Settings</button>
     </div>
   </div>
-  <div id="controls">
-    <input class="search" id="q" type="search" placeholder="Search  ( / )" aria-label="Search" autocomplete="off">
+  <div id="controls" hidden>
+    <input class="search" id="q" type="search" placeholder="Search your library  ( / )" aria-label="Search" autocomplete="off">
     <div class="filters">
       <div class="row" id="rowKind"><span class="label">Kind</span></div>
       <div class="row" id="rowTopic"><span class="label">Topics</span></div>
     </div>
-    <div class="bar"><span id="count"></span><button class="link" id="clear" type="button">Clear</button></div>
+    <div class="bar"><span id="count"></span><button class="link" id="clear" type="button">Clear filters</button></div>
   </div>
 </header>
 
@@ -53,28 +54,33 @@
 
 <dialog id="add" aria-labelledby="addTitle">
   <div class="sheet narrow">
-    <div class="sheet-head"><strong id="addTitle">Add reels</strong><button class="btn ghost small" data-close type="button">Close</button></div>
+    <div class="sheet-head"><strong id="addTitle">Add posts</strong><button class="btn ghost small" data-close type="button">Close</button></div>
     <div class="sheet-body">
-      <h3>Import your Saved list</h3>
-      <ol class="steps">
-        <li>Drag this button to your bookmarks bar: <a class="bookmarklet" id="bookmarklet" href="#">Send saved to ReelShelf</a></li>
-        <li>On Instagram, open <strong>Profile → Saved → All posts</strong>.</li>
-        <li>Click the bookmark. It scrolls your Saved list and brings the reel links back here. Run it again any time; only new saves are added.</li>
-      </ol>
-      <p class="hint">It runs in your own logged-in Instagram tab and reads only the list of links. No password or cookie leaves the page.</p>
+      <div class="choice">
+        <div>
+          <h3>Check Instagram for new saves</h3>
+          <p class="hint" id="addSyncHint">Looks at your newest saved posts and adds any that are new.</p>
+        </div>
+        <button class="btn" id="addSync" type="button">Sync now</button>
+      </div>
       <h3>Or paste links</h3>
+      <p class="hint">One or many Instagram reel or post links, separated by spaces or new lines.</p>
       <textarea id="addUrls" rows="4" placeholder="https://www.instagram.com/reel/…"></textarea>
       <div class="split"><span class="hint" id="addResult" role="status"></span><button class="btn" id="addSubmit" type="button">Add</button></div>
-      <h3>From your phone</h3>
-      <p class="hint"><strong>Android:</strong> install this page as an app (Chrome menu → Install) and it appears in Instagram's Share sheet. <strong>iPhone:</strong> Share → Copy link, then paste above.</p>
     </div>
   </div>
 </dialog>
 
-<dialog id="setup" aria-labelledby="setupTitle">
+<dialog id="settings" aria-labelledby="settingsTitle">
   <div class="sheet narrow">
-    <div class="sheet-head"><strong id="setupTitle">Setup</strong><button class="btn ghost small" data-close type="button">Close</button></div>
-    <div class="sheet-body" id="setupBody"><p class="hint">Checking…</p></div>
+    <div class="sheet-head"><strong id="settingsTitle">Settings</strong><button class="btn ghost small" data-close type="button">Close</button></div>
+    <nav class="subtabs" id="settingsTabs" aria-label="Settings sections">
+      <button data-sec="instagram" aria-current="page">Instagram</button>
+      <button data-sec="digest">Daily digest</button>
+      <button data-sec="phone">On your phone</button>
+      <button data-sec="system">System</button>
+    </nav>
+    <div class="sheet-body" id="settingsBody"></div>
   </div>
 </dialog>
 </body>

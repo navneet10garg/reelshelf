@@ -1,4 +1,6 @@
-// All settings come from environment variables (see .env.example).
+// Settings come from environment variables (see .env.example), then from data/settings.json, which the
+// app's Settings screen writes. Values saved in the app win, so most people never need to edit .env.
+import { readFileSync, existsSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -17,7 +19,9 @@ export const config = {
   pauseSeconds: num('PAUSE_SECONDS', 15),      // between Instagram downloads (randomised)
   analyzeConcurrency: num('ANALYZE_CONCURRENCY', 3),
 
-  cookiesFromBrowser: env('COOKIES_FROM_BROWSER', ''),
+  cookiesFromBrowser: env('COOKIES_FROM_BROWSER', 'chrome'), // browser on this machine that is logged in to Instagram
+  instagramUser: env('INSTAGRAM_USER', ''),         // whose Saved list to import
+  autoSyncHours: num('AUTO_SYNC_HOURS', 6),          // check Saved for new posts this often (0 = off)
   gallerydl: env('GALLERY_DL_BIN', 'gallery-dl'),
   ytdlp: env('YTDLP_BIN', 'yt-dlp'),
   python: resolve(ROOT, env('PYTHON_BIN', '.venv/bin/python')),
@@ -27,6 +31,7 @@ export const config = {
   entryModel: env('ENTRY_MODEL', 'sonnet'),
 
   // Daily digest and its delivery channels (each optional).
+  digestEnabled: env('DIGEST_ENABLED', '') === '1', // the running app sends the digest daily at digestTime
   digestTime: env('DIGEST_TIME', '08:00'),             // HH:MM local: send the digest
   digestProcessTime: env('DIGEST_PROCESS_TIME', '02:00'), // HH:MM local: work through the queue
   slackWebhookUrl: env('SLACK_WEBHOOK_URL', ''),
@@ -35,7 +40,30 @@ export const config = {
   whatsappFrom: env('TWILIO_WHATSAPP_FROM', ''),
   whatsappTo: env('WHATSAPP_TO', ''),                   // one number, or several separated by commas
   whatsappMaxMessages: num('WHATSAPP_MAX_MESSAGES', 10),
+  smtpHost: env('SMTP_HOST', ''),                       // e.g. smtp.gmail.com
+  smtpPort: num('SMTP_PORT', 465),                      // 465 (TLS) or 587 (STARTTLS)
+  smtpUser: env('SMTP_USER', ''),
+  smtpPass: env('SMTP_PASS', ''),                       // for Gmail, an app password
+  mailFrom: env('MAIL_FROM', ''),                       // defaults to SMTP_USER
+  mailTo: env('MAIL_TO', ''),                           // one address, or several separated by commas
 };
+
+// Keys the Settings screen may change (and that data/settings.json may hold).
+export const EDITABLE = {
+  instagramUser: 'string', cookiesFromBrowser: 'string', autoSyncHours: 'number',
+  digestEnabled: 'boolean', digestTime: 'string',
+  slackWebhookUrl: 'string', smtpHost: 'string', smtpPort: 'number', smtpUser: 'string', smtpPass: 'string',
+  mailFrom: 'string', mailTo: 'string',
+  twilioAccountSid: 'string', twilioAuthToken: 'string', whatsappFrom: 'string', whatsappTo: 'string',
+};
+export const SECRETS = ['slackWebhookUrl', 'smtpPass', 'twilioAuthToken'];
+export const settingsFile = join(config.dataDir, 'settings.json');
+if (existsSync(settingsFile)) {
+  try {
+    const saved = JSON.parse(readFileSync(settingsFile, 'utf8'));
+    for (const [k, t] of Object.entries(EDITABLE)) if (typeof saved[k] === t) config[k] = saved[k];
+  } catch (e) { console.warn(`[settings] could not read ${settingsFile}: ${e.message}`); }
+}
 
 export const paths = {
   db: join(config.dataDir, 'reelshelf.db'),

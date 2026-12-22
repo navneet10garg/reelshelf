@@ -7,9 +7,9 @@ const hostOf = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } 
 const ext = (u, text) => (href(u) ? `<a href="${href(u)}" target="_blank" rel="noopener noreferrer">${esc(text || hostOf(u))}</a>` : esc(text || ''));
 const KINDS = [['ai', 'AI'], ['tech', 'Tech'], ['product', 'Product'], ['design', 'Design'], ['article', 'Articles'], ['other', 'Other']];
 const KIND_LABEL = Object.fromEntries(KINDS);
-const STAGE_LABEL = { download: 'Downloading', triage: 'Checking topic', perceive: 'Reading frames and speech', analyze: 'Researching links' };
+const STAGE_LABEL = { triage: 'Checking topic', download: 'Downloading', perceive: 'Reading frames, slides and speech', analyze: 'Writing the entry and finding links' };
 
-const state = { reels: new Map(), queue: null, view: 'library', kind: new Set(), topic: new Set(), q: '' };
+const state = { reels: new Map(), queue: null, sync: null, settings: null, view: 'library', kind: new Set(), topic: new Set(), q: '', check: null };
 const entries = () => [...state.reels.values()].filter(r => r.status === 'done' && r.entry);
 
 async function api(path, opts = {}) {
@@ -62,10 +62,40 @@ function buildFilters() {
 // ---------- Views ----------
 const thumb = (r, n = 2) => (r.entry.key_frames || []).slice(0, n).map(f => `<img loading="lazy" alt="" src="/media/${encodeURIComponent(r.id)}/${encodeURIComponent(f)}">`).join('');
 
+function viewStart() {
+  const st = state.settings || {}, sy = state.sync || {};
+  const connected = state.check?.ok || (!!st.instagramUser && !!sy.lastSyncAt);
+  const importing = sy.running;
+  const s2 = importing ? `<div class="progress-line"><span class="spin"></span> Reading your Saved list: <b>${sy.found}</b> posts found, <b>${sy.added}</b> new. Processing starts right away.</div>`
+    : sy.error ? `<p class="result"><span class="bad">✗ ${esc(sy.error)}</span></p>` : '';
+  return `<section class="start">
+    <h2>Turn your saved posts into a library you'll actually use</h2>
+    <p class="lede">ReelShelf reads every reel and carousel you saved on Instagram, keeps the AI, tech, product and design ones, and writes each as a short entry: the key points, every tool, video and article it mentions (with links), and design details. Off-topic saves are skipped.</p>
+    <ol class="stepper">
+      <li class="step${connected ? ' done' : ' current'}"><div class="num">${connected ? '✓' : '1'}</div><div class="body">
+        <h3>Connect Instagram</h3>
+        <p class="hint">Log in to Instagram in your browser on this computer, as you normally would. ReelShelf uses that login. You never type your Instagram password here.</p>
+        ${connectForm('start')}</div></li>
+      <li class="step${connected ? ' current' : ''}"><div class="num">2</div><div class="body">
+        <h3>Import your saved posts</h3>
+        <p class="hint">Reads your whole Saved list in a few minutes, then processes the relevant posts one by one, about a minute each. Entries appear as they're ready.</p>
+        <div class="btns"><button class="btn" id="importAll" type="button"${connected && !importing ? '' : ' disabled'}>Import all saved posts</button>
+          <button class="btn ghost" id="importRecent" type="button"${connected && !importing ? '' : ' disabled'}>Just my newest 48</button></div>${s2}</div></li>
+      <li class="step"><div class="num">3</div><div class="body">
+        <h3>Get it on your phone every morning</h3>
+        <p class="hint">New saves are picked up automatically, and a daily digest goes to Slack or email (free) or WhatsApp (paid, through Twilio).</p>
+        <div class="btns"><button class="btn ghost" id="setupDigest" type="button">Set up the daily digest</button><button class="link" id="howPhone" type="button">How it works on Android</button></div></div></li>
+    </ol></section>`;
+}
+function viewWorking() {
+  const c = state.queue?.counts || {}, sy = state.sync || {};
+  return `<section class="start working"><h2>Building your library</h2>
+    ${sy.running ? `<div class="progress-line"><span class="spin"></span> Reading your Saved list: <b>${sy.found}</b> posts found, <b>${sy.added}</b> new.</div>` : ''}
+    <p class="lede">${(c.waiting || 0) + (c.working || 0)} posts to go, ${c.skipped || 0} skipped as off-topic so far. The first entries appear here in a minute or two.</p>
+    <button class="btn ghost" data-goto="queue" type="button">See progress</button></section>`;
+}
 function viewLibrary(list) {
-  if (!state.reels.size) return `<section class="welcome"><h2>Turn your saved reels into a library you can use</h2>
-    <p>Import your Instagram Saved list. Each tech, AI, product or design reel becomes a short entry with its key points, every tool, model, video and article it recommends (with links), and design details. Everything else is skipped.</p>
-    <button class="btn" data-open-add type="button">Import saved reels</button></section>`;
+  if (!entries().length) return state.reels.size ? viewWorking() : viewStart();
   if (!list.length) return `<p class="empty">${entries().length ? 'Nothing matches these filters.' : 'No entries yet. Reels are being processed: see Queue.'}</p>`;
   return `<div class="grid">${list.map(r => {
     const e = r.entry;
@@ -126,14 +156,15 @@ function viewQueue() {
   const c = state.queue?.counts || {};
   const by = s => all.filter(r => r.status === s);
   const working = by('processing'), waiting = by('queued'), failed = by('failed'), skipped = by('skipped');
-  const stageCount = st => waiting.filter(r => (r.step || 'download') === st).length;
+  const stageCount = st => waiting.filter(r => (r.step || 'triage') === st).length;
   const held = state.queue?.holdUntil > Date.now() ? `<p class="hint">Instagram asked us to slow down. Downloads resume at ${new Date(state.queue.holdUntil).toLocaleTimeString()}.</p>` : '';
   return `<section class="panel"><h2>Progress</h2><div class="stats">
       <div class="stat"><b>${c.done || 0}</b><span>in library</span></div>
       <div class="stat"><b>${(c.waiting || 0) + (c.working || 0)}</b><span>to go</span></div>
       <div class="stat"><b>${c.skipped || 0}</b><span>skipped</span></div>
       <div class="stat"><b>${c.failed || 0}</b><span>failed</span></div></div>
-      <p class="hint">Waiting: ${stageCount('download')} to download · ${stageCount('triage')} to check · ${stageCount('perceive')} to read · ${stageCount('analyze')} to research</p>${held}
+      <p class="hint">Waiting: ${stageCount('triage')} to check · ${stageCount('download')} to download · ${stageCount('perceive')} to read · ${stageCount('analyze')} to write up</p>${held}
+      ${state.sync?.running ? `<p class="hint"><span class="spin"></span> Reading your Saved list: ${state.sync.found} found, ${state.sync.added} new.</p>` : state.sync?.error ? `<p class="hint bad">Last sync: ${esc(state.sync.error)}</p>` : ''}
       <button class="btn ghost small" id="pauseBtn" type="button">${state.queue?.paused ? 'Resume' : 'Pause'}</button>
       ${failed.length ? '<button class="btn ghost small" id="retryAll" type="button">Retry failed</button>' : ''}</section>
     ${working.length ? `<section class="panel"><h2>Working on</h2>${working.map(r => `<div class="qrow"><span>${esc(r.title || r.creator || r.id)}</span><span class="why">${esc(STAGE_LABEL[r.step] || r.step)}…</span></div>`).join('')}</section>` : ''}
@@ -141,7 +172,24 @@ function viewQueue() {
     ${skipped.length ? `<section class="panel"><details><summary>Skipped (${skipped.length})</summary>${skipped.slice().reverse().map(r => `<div class="qrow"><span>${ext(r.url, r.creator || r.id)} <span class="why">${esc(r.skip_reason || '')}</span></span><button class="link" data-force="${esc(r.id)}">Process anyway</button></div>`).join('')}</details></section>` : ''}`;
 }
 
+function statusPill() {
+  const c = state.queue?.counts || {}, sy = state.sync || {};
+  const togo = (c.waiting || 0) + (c.working || 0);
+  let text = '', busy = false;
+  if (sy.running) { text = `Importing: ${sy.found} found`; busy = true; }
+  else if (state.queue?.paused && togo) text = `Paused · ${togo} to go`;
+  else if (state.queue?.holdUntil > Date.now()) text = `Instagram cool-down · ${togo} to go`;
+  else if (togo) { text = `Working · ${togo} to go`; busy = true; }
+  else if (state.reels.size) text = `Up to date · ${entries().length} entries`;
+  $('#statusPill').hidden = !text;
+  $('#statusText').textContent = text;
+  $('#statusPill').classList.toggle('idle', !busy);
+}
 function render() {
+  const started = state.reels.size > 0;
+  $('#tabs').hidden = !started; $('#openAdd').hidden = !started;
+  if (!started && state.view !== 'library') state.view = 'library';
+  statusPill();
   document.querySelectorAll('.tabs button').forEach(b => b.toggleAttribute('aria-current', b.dataset.view === state.view));
   const showControls = state.view !== 'queue' && entries().length > 0;
   $('#controls').hidden = !showControls;
@@ -151,7 +199,6 @@ function render() {
   $('#main').innerHTML = v(list);
   $('#count').textContent = `${list.length} of ${entries().length} entries`;
   const c = state.queue?.counts || {};
-  $('#total').textContent = entries().length ? `${entries().length} entries` : '';
   const togo = (c.waiting || 0) + (c.working || 0);
   $('#queueBadge').hidden = !togo; $('#queueBadge').textContent = togo;
   bindView();
@@ -159,8 +206,13 @@ function render() {
 let renderTimer;
 const renderSoon = () => { clearTimeout(renderTimer); renderTimer = setTimeout(render, 250); };
 
+function goView(v) { state.view = v; history.replaceState(null, '', v === 'library' ? '/' : `/#${v}`); render(); window.scrollTo(0, 0); }
 function bindView() {
-  $('#main').querySelectorAll('[data-open-add]').forEach(b => { b.onclick = openAdd; });
+  $('#main').querySelectorAll('[data-goto]').forEach(b => { b.onclick = () => goView(b.dataset.goto); });
+  const ia = $('#importAll'); if (ia) ia.onclick = () => startImport(true);
+  const ir = $('#importRecent'); if (ir) ir.onclick = () => startImport(false);
+  const sd = $('#setupDigest'); if (sd) sd.onclick = () => openSettings('digest');
+  const hp = $('#howPhone'); if (hp) hp.onclick = () => openSettings('phone');
   const p = $('#pauseBtn'); if (p) p.onclick = async () => { state.queue = await api('/api/queue', { method: 'POST', body: JSON.stringify({ paused: !state.queue.paused }) }); render(); };
   const ra = $('#retryAll'); if (ra) ra.onclick = async () => { await api('/api/queue', { method: 'POST', body: JSON.stringify({ retryFailed: true }) }); await load(); };
 }
@@ -178,7 +230,8 @@ $('#main').addEventListener('click', async e => {
   if (card) openReader(card.dataset.id);
 });
 $('#main').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('card')) { e.preventDefault(); openReader(e.target.dataset.id); } });
-document.querySelectorAll('.tabs button').forEach(b => { b.onclick = () => { state.view = b.dataset.view; history.replaceState(null, '', b.dataset.view === 'library' ? '/' : `/#${b.dataset.view}`); render(); window.scrollTo(0, 0); }; });
+document.querySelectorAll('.tabs button').forEach(b => { b.onclick = () => goView(b.dataset.view); });
+$('#statusPill').onclick = () => goView('queue');
 
 // ---------- Entry reader ----------
 function openReader(id) {
@@ -214,7 +267,7 @@ $('#readerDelete').onclick = async e => {
 $('#reader').addEventListener('close', () => { $('#readerBody').innerHTML = ''; const d = $('#readerDelete'); d.dataset.armed = ''; d.textContent = 'Remove'; });
 document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d || e.target.hasAttribute('data-close')) d.close(); }));
 
-// ---------- Adding reels ----------
+// ---------- Adding posts ----------
 async function addUrls(text) {
   const r = await api('/api/reels', { method: 'POST', body: JSON.stringify({ urls: text }) });
   await load();
@@ -228,51 +281,10 @@ $('#addSubmit').onclick = async () => {
   try { $('#addResult').textContent = await addUrls(text); $('#addUrls').value = ''; } catch (err) { $('#addResult').textContent = err.message; }
   finally { $('#addSubmit').disabled = false; }
 };
-
-// Bookmarklet: runs on instagram.com, scrolls the Saved grid, collects reel shortcodes and opens this app
-// with them in the URL fragment (fragments are never sent to any server).
-function bookmarkletSource(origin) {
-  const fn = function () {
-    if (!/(^|\.)instagram\.com$/.test(location.hostname) || !/\/saved\//.test(location.pathname)) {
-      alert('Open Instagram → your profile → Saved → All posts, then click this bookmark again.'); return;
-    }
-    if (window.__rsBox) return;
-    const found = new Map();
-    const kindOf = a => { const l = [...a.querySelectorAll('[aria-label]')].map(e => e.getAttribute('aria-label')); return l.find(x => ['Clip', 'Video', 'Carousel'].includes(x)) || 'Other'; };
-    const grab = () => document.querySelectorAll('a[href*="/p/"],a[href*="/reel/"]').forEach(a => {
-      const m = a.getAttribute('href').match(/\/(?:p|reel)\/([A-Za-z0-9_-]+)/); if (!m) return;
-      const k = kindOf(a); if (!found.has(m[1]) || found.get(m[1]) === 'Other') found.set(m[1], k);
-    });
-    const box = document.createElement('div'); window.__rsBox = box;
-    box.style.cssText = 'position:fixed;z-index:2147483647;right:16px;bottom:16px;width:300px;background:#1c1e22;color:#fff;font:14px/1.5 system-ui,sans-serif;border-radius:14px;padding:14px 16px;box-shadow:0 20px 50px rgba(0,0,0,.4)';
-    box.innerHTML = '<b>ReelShelf</b><div id="rs-n" style="margin:6px 0 10px">Scrolling your saved posts…</div><button id="rs-send" style="background:#a6a1f0;color:#14122b;border:0;border-radius:8px;padding:7px 12px;font-weight:700;cursor:pointer">Send to ReelShelf</button> <button id="rs-x" style="background:none;color:#bbb;border:0;cursor:pointer">Cancel</button>';
-    document.body.append(box);
-    let stop = false;
-    const pick = () => [...found].map(([id, k]) => (k === 'Clip' || k === 'Video' ? id : 'p.' + id));
-    box.querySelector('#rs-x').onclick = () => { stop = true; box.remove(); window.__rsBox = null; };
-    box.querySelector('#rs-send').onclick = () => {
-      stop = true; grab();
-      const ids = pick();
-      window.open('__ORIGIN__/#import=' + ids.join(','), '_blank');
-      box.querySelector('#rs-n').textContent = 'Sent ' + ids.length + ' links.';
-      setTimeout(() => { box.remove(); window.__rsBox = null; }, 4000);
-    };
-    (async () => {
-      let last = -1, idle = 0;
-      while (!stop && idle < 10) {
-        grab();
-        box.querySelector('#rs-n').textContent = 'Found ' + pick().length + ' posts. Scrolling…';
-        window.scrollBy(0, innerHeight * 0.85);
-        await new Promise(r => setTimeout(r, 900));
-        if (found.size === last) idle++; else { idle = 0; last = found.size; }
-      }
-      if (!stop) box.querySelector('#rs-n').textContent = 'Reached the end: ' + pick().length + ' reels ready.';
-    })();
-  };
-  return 'javascript:' + encodeURIComponent('(' + fn.toString().replace('__ORIGIN__', origin) + ')()');
-}
-$('#bookmarklet').href = bookmarkletSource(location.origin);
-$('#bookmarklet').addEventListener('click', e => { e.preventDefault(); toast('Drag this to your bookmarks bar, then click it on Instagram.'); });
+$('#addSync').onclick = async () => {
+  try { state.sync = await api('/api/instagram/sync', { method: 'POST', body: '{}' }); $('#add').close(); render(); toast('Checking your Saved list…'); }
+  catch (e) { toast(e.message); }
+};
 
 function incoming() {
   const hash = new URLSearchParams(location.hash.slice(1));
@@ -305,22 +317,153 @@ function connect() {
     if (state.view === 'queue') renderSoon();
     else { const c = state.queue.counts; const n = c.waiting + c.working; $('#queueBadge').hidden = !n; $('#queueBadge').textContent = n; }
   });
+  es.addEventListener('sync', e => { const was = state.sync?.running; state.sync = JSON.parse(e.data); if (was && !state.sync.running && !state.sync.error) toast(`Saved list read: ${state.sync.added} new posts`); renderSoon(); });
   es.addEventListener('removed', e => { state.reels.delete(JSON.parse(e.data).id); renderSoon(); });
   es.onerror = () => { es.close(); setTimeout(() => load().then(connect), 4000); };
 }
 
-// ---------- Setup ----------
-$('#openSetup').onclick = async () => {
-  $('#setup').showModal();
+// ---------- Settings ----------
+const BROWSER_LABEL = { chrome: 'Chrome', chromium: 'Chromium', brave: 'Brave', edge: 'Edge', firefox: 'Firefox', safari: 'Safari', opera: 'Opera', vivaldi: 'Vivaldi', arc: 'Arc' };
+const field = (id, label, value, { type = 'text', placeholder = '', hint = '', secretSet = false } = {}) => `<label class="field"><span>${esc(label)}</span>
+  <input id="${id}" type="${type}" value="${esc(value ?? '')}" placeholder="${esc(secretSet ? 'Saved. Type to replace' : placeholder)}" autocomplete="off" spellcheck="false">
+  ${hint ? `<small>${hint}</small>` : ''}</label>`;
+const val = id => { const el = document.getElementById(id); return el ? (el.type === 'checkbox' ? el.checked : el.value.trim()) : undefined; };
+
+function connectForm(prefix) {
+  const st = state.settings || {};
+  return `<div class="form-grid">
+      <label class="field"><span>Browser you use for Instagram</span><select id="${prefix}Browser">${(st.browsers || ['chrome']).map(b => `<option value="${b}"${b === st.cookiesFromBrowser ? ' selected' : ''}>${BROWSER_LABEL[b] || b}</option>`).join('')}</select></label>
+      ${field(prefix + 'User', 'Your Instagram username', st.instagramUser, { placeholder: 'yourname' })}
+    </div>
+    <div class="btns"><a class="btn ghost" href="https://www.instagram.com/accounts/login/" target="_blank" rel="noopener noreferrer">1. Log in to Instagram ↗</a>
+      <button class="btn" data-check="${prefix}" type="button">2. Check connection</button></div>
+    <p class="result" id="${prefix}Result" role="status">${checkText()}</p>`;
+}
+function checkText() {
+  const c = state.check;
+  if (!c) return '';
+  if (c.busy) return '<span class="spin"></span> Checking. This can take a few seconds…';
+  return c.ok ? `<span class="ok">✓ Connected.</span> ReelShelf can see your Saved posts (latest from @${esc(c.latest?.by || '')}).`
+    : `<span class="bad">✗ ${esc(c.error)}</span>`;
+}
+async function runCheck(prefix) {
+  state.check = { busy: true }; updateCheck(prefix);
   try {
-    const s = await api('/api/status');
-    $('#setupBody').innerHTML = `<h3>Components</h3><ul class="checks">${Object.entries(s.tools).map(([k, v]) => `<li><span>${esc(k)}</span><span class="${v ? 'ok' : 'bad'}">${v ? 'Ready' : 'Missing'}</span></li>`).join('')}</ul>
-      <h3>How your data is handled</h3><p class="hint">Videos are downloaded from Instagram one at a time and deleted once processed. Frames, colours and speech are extracted on this machine. Entries are written by Claude (${esc(s.settings.entryModel)}) through your Claude Code CLI, which sees the frames and transcript of each relevant reel and searches the web for links. Off-topic reels are dropped after a caption check (${esc(s.settings.triageModel)}). Nothing is published.</p>
-      <h3>Settings</h3><ul class="checks"><li><span>Date window</span><span>${s.settings.maxAgeDays ? s.settings.maxAgeDays + ' days' : 'whole backlog'}</span></li>
-      <li><span>Instagram login from</span><span>${esc(s.settings.cookies || 'not set')}</span></li><li><span>Pause between downloads</span><span>~${s.settings.pauseSeconds} s</span></li></ul>
-      <p class="hint">Edit <code>.env</code> and restart to change these.</p>`;
-  } catch (e) { $('#setupBody').innerHTML = `<p class="bad">${esc(e.message)}</p>`; }
-};
+    state.check = await api('/api/instagram/check', { method: 'POST', body: JSON.stringify({ instagramUser: val(prefix + 'User').replace(/^@/, ''), cookiesFromBrowser: val(prefix + 'Browser') }) });
+    state.settings = { ...state.settings, ...(await api('/api/settings')) };
+  } catch (e) { state.check = { ok: false, error: e.message }; }
+  updateCheck(prefix);
+  if (state.check.ok && prefix === 'start') render();
+}
+function updateCheck(prefix) { const el = document.getElementById(prefix + 'Result'); if (el) el.innerHTML = checkText(); }
+document.addEventListener('click', e => { const p = e.target.closest('[data-check]'); if (p) runCheck(p.dataset.check); });
+
+async function startImport(full) {
+  try { state.sync = await api('/api/instagram/sync', { method: 'POST', body: JSON.stringify({ full }) }); render(); }
+  catch (e) { toast(e.message); }
+}
+
+let settingsSec = 'instagram';
+function renderSettings() {
+  const st = state.settings || {};
+  document.querySelectorAll('#settingsTabs button').forEach(b => b.toggleAttribute('aria-current', b.dataset.sec === settingsSec));
+  const body = $('#settingsBody');
+  const ch = st.channels || [];
+  const on = c => (ch.includes(c) ? '<span class="tagok">Set up</span>' : '<span class="tagoff">Not set up</span>');
+  const sections = {
+    instagram: () => `<h3>Instagram</h3>
+      <p class="hint">ReelShelf uses the Instagram login already in your browser on this computer. It never asks for, sees or stores your Instagram password.</p>
+      ${connectForm('set')}
+      <h3>Keep in sync</h3>
+      <label class="field"><span>Check for new saved posts</span><select id="setSync">${[[0, 'Never (manual only)'], [1, 'Every hour'], [3, 'Every 3 hours'], [6, 'Every 6 hours'], [12, 'Every 12 hours'], [24, 'Once a day']].map(([v, l]) => `<option value="${v}"${Number(st.autoSyncHours) === v ? ' selected' : ''}>${l}</option>`).join('')}</select>
+        <small>While this computer is on and ReelShelf is running. ${state.sync?.lastSyncAt ? `Last checked ${new Date(state.sync.lastSyncAt).toLocaleString()}.` : ''}</small></label>
+      <div class="btns"><button class="btn" data-save="instagram" type="button">Save</button><button class="btn ghost" id="setImportAll" type="button">Import all saved posts</button></div>`,
+    digest: () => `<h3>Daily digest</h3>
+      <p class="hint">Every morning, one message with each post that finished since the last digest: its one-line takeaway, the creator, the link to the post and every tool, video or article it mentions.</p>
+      <div class="form-grid">
+        <label class="field check"><input id="dgOn" type="checkbox"${st.digestEnabled ? ' checked' : ''}><span>Send a digest every day</span></label>
+        ${field('dgTime', 'At', st.digestTime || '08:00', { type: 'time' })}
+      </div>
+      <div class="channel"><div class="chhead"><strong>Slack</strong> <em>free</em> ${on('slack')}</div>
+        ${field('slackUrl', 'Incoming webhook URL', '', { type: 'password', placeholder: 'https://hooks.slack.com/services/…', secretSet: st.slackWebhookUrlSet,
+          hint: 'In Slack: <a href="https://api.slack.com/messaging/webhooks" target="_blank" rel="noopener noreferrer">create an incoming webhook ↗</a> for a channel or your own DMs, then paste its URL here.' })}
+        <button class="btn ghost small" data-test="slack" type="button">Send test</button></div>
+      <div class="channel"><div class="chhead"><strong>Email</strong> <em>free</em> ${on('email')}</div>
+        <div class="form-grid">
+          ${field('mailTo', 'Send to', st.mailTo, { placeholder: 'you@example.com' })}
+          ${field('smtpUser', 'Send from (your email)', st.smtpUser, { placeholder: 'you@gmail.com' })}
+          ${field('smtpPass', 'App password', '', { type: 'password', placeholder: '16-character app password', secretSet: st.smtpPassSet,
+            hint: 'Gmail: turn on 2-Step Verification, then <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener noreferrer">create an app password ↗</a>. Not your normal password.' })}
+          ${field('smtpHost', 'Mail server', st.smtpHost || 'smtp.gmail.com', { hint: 'Gmail: smtp.gmail.com · Outlook: smtp.office365.com (port 587)' })}
+          ${field('smtpPort', 'Port', st.smtpPort || 465, { type: 'number' })}
+        </div>
+        <button class="btn ghost small" data-test="email" type="button">Send test</button></div>
+      <details class="channel"><summary><strong>WhatsApp</strong> <em class="paid">Twilio charges per message</em> ${on('whatsapp')}</summary>
+        <p class="hint">Uses a <a href="https://www.twilio.com/docs/whatsapp/sandbox" target="_blank" rel="noopener noreferrer">Twilio WhatsApp sender ↗</a>. Free to try with the Sandbox; regular use is billed by Twilio and Meta. Long digests are split into several messages.</p>
+        <div class="form-grid">
+          ${field('twSid', 'Twilio Account SID', st.twilioAccountSid, { placeholder: 'AC…' })}
+          ${field('twTok', 'Twilio Auth Token', '', { type: 'password', secretSet: st.twilioAuthTokenSet })}
+          ${field('waFrom', 'WhatsApp sender number', st.whatsappFrom, { placeholder: '+14155238886' })}
+          ${field('waTo', 'Your WhatsApp number', st.whatsappTo, { placeholder: '+15551234567' })}
+        </div>
+        <button class="btn ghost small" data-test="whatsapp" type="button">Send test</button></details>
+      <div class="btns"><button class="btn" data-save="digest" type="button">Save</button><button class="btn ghost" id="dgNow" type="button">Send today's digest now</button></div>
+      <p class="result" id="dgResult" role="status"></p>`,
+    phone: () => `<h3>Use it from your Android phone</h3>
+      <div class="option"><b>Easiest: just keep saving on Instagram</b>
+        <ol><li>Save reels and posts in the Instagram app, as you do now.</li>
+        <li>This computer checks your Saved list ${Number(st.autoSyncHours) ? `every ${st.autoSyncHours} hour${st.autoSyncHours == 1 ? '' : 's'}` : '(turn on <em>Keep in sync</em> under Instagram)'} and processes anything new.</li>
+        <li>Read the results on your phone in the <b>daily digest</b> on Slack or email (set it up under Daily digest). Every item links to the post and to each resource.</li></ol>
+        <p class="hint">Needs this computer switched on with ReelShelf running. Nothing to install on the phone.</p></div>
+      <div class="option"><b>Also possible: the full library on your phone, and “Share → ReelShelf”</b>
+        <ol><li>Install <a href="https://tailscale.com/download" target="_blank" rel="noopener noreferrer">Tailscale ↗</a> (free) on this computer and on your phone, signed in to the same account.</li>
+        <li>On this computer, in the ReelShelf folder: set <code>HOST=0.0.0.0</code> and a long random <code>ACCESS_TOKEN</code> in <code>.env</code>, restart, then run <code>tailscale serve ${location.port || 4747}</code>.</li>
+        <li>On the phone, open the https address Tailscale shows, followed by <code>/login?token=YOUR_TOKEN</code>, in Chrome.</li>
+        <li>Chrome menu (⋮) → <b>Install app</b>. ReelShelf now appears in Instagram's <b>Share</b> sheet: Share → ReelShelf adds that reel and it is summarised automatically.</li></ol>
+        <p class="hint">Only your own devices can reach it. Never open it to the public internet.</p></div>`,
+    system: () => `<h3>Components</h3><ul class="checks" id="sysChecks"><li><span>Checking…</span></li></ul>
+      <h3>How your data is handled</h3><p class="hint">Your library, Saved list and thumbnails stay on this computer. Off-topic posts are dropped after a caption check. For each post that is kept, its frames or slides and transcript go to Claude through your Claude Code login to write the entry and look up links. Videos are deleted once processed. Settings are stored in <code>data/settings.json</code>, readable only by your user account.</p>`,
+  };
+  body.innerHTML = sections[settingsSec]();
+  if (settingsSec === 'system') api('/api/status').then(s => {
+    $('#sysChecks').innerHTML = Object.entries(s.tools).map(([k, v]) => `<li><span>${esc(k)}</span><span class="${v ? 'ok' : 'bad'}">${v ? 'Ready' : 'Missing: run npm run setup'}</span></li>`).join('');
+  }).catch(e => { $('#sysChecks').innerHTML = `<li class="bad">${esc(e.message)}</li>`; });
+  const imp = $('#setImportAll'); if (imp) imp.onclick = () => { $('#settings').close(); startImport(true); };
+  const now = $('#dgNow'); if (now) now.onclick = () => digestCall('/api/digest/now', {});
+}
+function digestPatch() {
+  return { digestEnabled: val('dgOn'), digestTime: val('dgTime'), slackWebhookUrl: val('slackUrl'), mailTo: val('mailTo'), smtpUser: val('smtpUser'),
+    smtpPass: val('smtpPass'), smtpHost: val('smtpHost'), smtpPort: val('smtpPort'), twilioAccountSid: val('twSid'), twilioAuthToken: val('twTok'),
+    whatsappFrom: val('waFrom'), whatsappTo: val('waTo') };
+}
+async function saveSection(sec, quiet) {
+  const patch = sec === 'instagram'
+    ? { instagramUser: val('setUser').replace(/^@/, ''), cookiesFromBrowser: val('setBrowser'), autoSyncHours: val('setSync') }
+    : digestPatch();
+  state.settings = { ...state.settings, ...(await api('/api/settings', { method: 'POST', body: JSON.stringify(patch) })) };
+  if (!quiet) toast('Saved');
+}
+async function digestCall(path, body) {
+  const out = $('#dgResult');
+  out.innerHTML = '<span class="spin"></span> Saving and sending…';
+  try {
+    await saveSection('digest', true);
+    const r = await api(path, { method: 'POST', body: JSON.stringify(body) });
+    const errs = Object.entries(r.errors || {});
+    out.innerHTML = (r.sent.length ? `<span class="ok">✓ Sent to ${esc(r.sent.join(', '))}</span> (${r.count} posts, ${r.links} links). ` : r.channels.length ? '' : 'No channel is set up yet, so the digest was only saved on this computer. ')
+      + errs.map(([c, m]) => `<span class="bad">✗ ${esc(c)}: ${esc(m)}</span>`).join(' ');
+    renderSettings(); $('#dgResult').innerHTML = out.innerHTML;
+  } catch (e) { out.innerHTML = `<span class="bad">✗ ${esc(e.message)}</span>`; }
+}
+$('#settingsBody').addEventListener('click', async e => {
+  const sv = e.target.closest('[data-save]');
+  if (sv) { try { await saveSection(sv.dataset.save); renderSettings(); render(); } catch (err) { toast(err.message); } return; }
+  const t = e.target.closest('[data-test]');
+  if (t) digestCall('/api/digest/test', { channel: t.dataset.test });
+});
+document.querySelectorAll('#settingsTabs button').forEach(b => { b.onclick = () => { settingsSec = b.dataset.sec; renderSettings(); }; });
+function openSettings(sec) { if (sec) settingsSec = sec; renderSettings(); if (!$('#settings').open) $('#settings').showModal(); }
+$('#openSettings').onclick = () => openSettings();
 
 $('#q').addEventListener('input', e => { state.q = e.target.value.trim(); render(); });
 $('#clear').onclick = () => { state.kind.clear(); state.topic.clear(); state.q = ''; $('#q').value = ''; render(); };
@@ -330,6 +473,8 @@ window.addEventListener('hashchange', handleIncoming);
 async function load() {
   const d = await api('/api/reels');
   state.queue = d.queue;
+  state.sync = d.sync;
+  state.settings = { ...(state.settings || {}), ...d.settings };
   state.reels = new Map(d.reels.map(r => [r.id, r]));
   render();
 }
