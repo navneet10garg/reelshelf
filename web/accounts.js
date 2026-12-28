@@ -21,7 +21,7 @@ function renderAcctBtn() {
   if (!a) return;
   $('#acctAv').textContent = monogram(a.fullName || a.handle).replace(/&[^;]+;/g, '?');
   $('#acctName').textContent = `@${a.handle}`;
-  $('#acctPop').innerHTML = `<p class="acct-pop-h">Your Instagram accounts</p>
+  $('#acctPop').innerHTML = `<p class="acct-pop-h">Your accounts</p>
     ${acctList().map(x => `<button class="acct-row" type="button" role="menuitemradio" aria-checked="${x.id === state.account}" data-switch="${x.id}">
       ${acctMono(x)}<span><b>@${esc(x.handle)}${pbadge(x)}</b><small>${plural(x.counts?.done || 0, 'note')}${togoOf(x.counts) ? ` · ${togoOf(x.counts)} to go` : ''}</small></span>
       <span class="acct-state ${x.status}">${x.status === 'draft' ? 'Draft' : x.sync?.running || togoOf(x.counts) ? 'Working' : 'Running'}</span></button>`).join('')}

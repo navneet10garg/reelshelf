@@ -62,7 +62,7 @@ export function parseLines(lines) {
       if (posts.has(f[1])) continue;
       const [, id, count, nick, name, date, likes, content] = f;
       posts.set(id, { id: `x-${id}`, tweet: id, items: Number(count) || 0, videos: 0, username: accounts.HANDLES.x.test(nick || '') ? nick : '',
-        fullname: json(name) || '', date: /^\d{4}-\d\d-\d\d/.test(date || '') ? date.slice(0, 10) : null, caption: json(content) || '',
+        fullname: json(name) || '', date: /^\d{4}-\d\d-\d\d/.test(date || '') ? date.slice(0, 10) : null, caption: String(json(content) || '').replace(/^RT @\w{1,15}: /, ''),
         likes: /^\d{1,12}$/.test(likes || '') ? Number(likes) : null, thumb: null });
     } else if (f[0] === 'F' && posts.has(f[1])) {
       if (/^(mp4|mov|webm|m3u8)$/i.test(f[2] || '')) posts.get(f[1]).videos++;
@@ -86,7 +86,9 @@ export async function list(a, limit, onCount) {
       '--print', 'post:P\t{tweet_id}\t{count}\t{author[name]}\t{author[nick]!j}\t{date:%Y-%m-%d}\t{favorite_count}\t{content!j}',
       '--print', 'prepare:F\t{tweet_id}\t{extension}', sourceUrl(src)], line => { lines.push(line); if (line.startsWith('P\t')) onCount(++seen); });
     if (r.code !== 0 && !lines.length) throw new Error(friendly(r.err, a));
-    if (!r.viewer || r.viewer !== a.ig_id)
+    // gallery-dl skips the cookie export when a timeline is empty: ask X who is logged in with a one-row profile read.
+    const viewer = r.viewer || (await g(a, ['--no-download', '--post-range', '1-1', '--print', 'post:{id}', `https://x.com/${a.handle}/info`])).viewer;
+    if (!viewer || viewer !== a.ig_id)
       throw new Error(`${where(a)} is now logged in to a different X account, not @${a.handle}. Nothing was imported. Log in there as @${a.handle}, or change the browser profile for this account.`);
   }
   return parseLines(lines);

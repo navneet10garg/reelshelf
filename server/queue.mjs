@@ -11,9 +11,23 @@ import * as stages from './pipeline.mjs';
 import * as accounts from './accounts.mjs';
 import * as instagram from './instagram.mjs';
 import { getState, setState } from './settings.mjs';
-import { engineTrouble } from './llm.mjs';
+import { engineTrouble, ask } from './llm.mjs';
+import * as collections from './collections.mjs';
 
 export const events = new EventEmitter();
+
+// Collections are drawn again a while after notes stop arriving, only when too many landed nowhere.
+let reshelfT;
+export function reshelfSoon(ms = 90 * 1000) {
+  clearTimeout(reshelfT);
+  reshelfT = setTimeout(async () => {
+    if (!collections.stale() || collections.isBusy()) return;
+    events.emit('collections', { busy: true });
+    await collections.organize(ask, { log: l => console.log(l) }).catch(() => {});
+    events.emit('collections', collections.overview());
+  }, ms);
+  reshelfT.unref?.();
+}
 events.setMaxListeners(100);
 
 const NEXT = { triage: 'download', download: 'perceive', perceive: 'analyze', analyze: null };
@@ -60,6 +74,7 @@ async function work(stage, reel) {
     if (stage === 'download') state.holds = 0;
     const next = NEXT[stage];
     store.update(reel.id, next ? { status: 'queued', step: next } : { status: 'done', step: null, attempts: 0 });
+    if (!next) { collections.fileOne(reel.id); reshelfSoon(); }
     if (!next) stages.cleanup(reel.id);
   } catch (e) {
     if (e instanceof stages.SkipError) {

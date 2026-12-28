@@ -63,7 +63,7 @@ const LENSES = [
 ];
 const lensFn = k => (LENSES.find(l => l[0] === k) || [])[2];
 function lensRow() {
-  const all = entries();
+  const all = entries().filter(inColl);
   const items = LENSES.map(([k, label, fn]) => [k, label, all.filter(fn).length]).filter(([k, , n]) => n > 0 && (n < all.length || k === 'new' || state.lens === k));
   if (!items.length) return '';
   return `<div class="lenses" role="group" aria-label="Quick filters">${items.map(([k, label, n]) => `<button type="button" class="lens l-${k}" data-lens="${k}" aria-pressed="${state.lens === k}"><i></i>${label}<span>${n}</span></button>`).join('')}</div>`;
@@ -156,6 +156,8 @@ function viewHome(list) {
     <div class="tile"><b class="big">${state.profile?.backlog?.waiting ?? 0}</b><div><b>being read</b><span>${state.profile?.backlog?.skipped ? `${state.profile.backlog.skipped} skipped as off-topic.` : 'New saves are picked up automatically.'}</span><button class="link" type="button" data-goto="queue">See progress</button></div></div>
   </section>
 
+  ${shelfTiles()}
+
   <section class="recs"><div class="sechead"><h2>${rec.hasLikes ? 'Most liked in your saves' : 'Picked for you'}</h2><p>${rec.hasLikes ? 'The posts other people loved most, unopened ones first.' : 'Unopened notes with the most to take away, from creators you save often.'}</p></div>
     <div class="rec-rail">${rec.list.map((r, i) => { const e = r.entry, f = e.key_frames?.[0];
       return `<article class="rec k-${kindOf(e)}" data-open="${esc(r.id)}" tabindex="0" role="button">
@@ -169,7 +171,7 @@ function viewHome(list) {
     <button type="button" class="action" data-sync><b>Check for new saves</b><span>Look at your newest saves on ${siteName()} now.</span></button>
     <button type="button" class="action" data-more><b>Read older saves</b><span>Go further back in your saved list, as many as you like.</span></button>
     <button type="button" class="action" data-topics><b>Change your topics</b><span>${esc((state.settings?.interests || []).join(', ') || 'Keeping anything useful')}</span></button>
-    <button type="button" class="action" data-digest><b>Morning digest</b><span>New notes on Slack or email, every morning.</span></button>
+    <button type="button" class="action" data-digest><b>${state.settings?.digestEnabled ? 'Your digest' : 'Get a digest'}</b><span>New notes from every account, by collection: daily, weekly or every two weeks.</span></button>
     <button type="button" class="action" data-goto="about"><b>How Unsavely works</b><span>The tour, the privacy promise and the install command.</span></button>
   </div></section>
   </div>`;

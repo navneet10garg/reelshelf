@@ -5,6 +5,8 @@ import { join, relative } from 'node:path';
 import { config, paths, ROOT } from './config.mjs';
 import { db, publicRow } from './db.mjs';
 import { buildDigest, capMessages } from './digest.mjs';
+import * as collections from './collections.mjs';
+import * as accounts from './accounts.mjs';
 import { channels, sendSlack, sendWhatsApp, sendEmail } from './deliver.mjs';
 
 const iso = d => d.toISOString().replace(/\.\d{3}Z$/, 'Z'); // same format as updated_at
@@ -23,7 +25,10 @@ export async function runDigest({ dryRun = false, since = null, test = false, on
   log(`[digest] ${rows.length} post(s) ${test ? '(test: latest entries)' : periodStart ? `finished since ${periodStart}` : '(first digest: whole library)'}`);
   if (!rows.length) return result;
 
-  const d = buildDigest(rows);
+  const c = collections.current();
+  const shelves = c ? Object.fromEntries(c.items.map(x => [x.id, c.names?.[x.id] || x.name])) : null;
+  const sources = Object.fromEntries(accounts.all().map(a => [a.id, `${a.platform === 'x' ? 'X' : a.platform === 'reddit' ? 'Reddit' : 'Instagram'} (@${a.handle})`]));
+  const d = buildDigest(rows, { every: config.digestEvery, shelves, sources });
   result.links = d.links.length;
   mkdirSync(paths.digests, { recursive: true, mode: 0o700 });
   let base = join(paths.digests, dryRun || test ? `${d.day}.${test ? 'test' : 'preview'}` : d.day);
@@ -34,7 +39,7 @@ export async function runDigest({ dryRun = false, since = null, test = false, on
   log(`[digest] ${d.items.length} posts, ${d.links.length} unique links → ${result.doc} (and .html)`);
 
   const where = `Full digest: ${relative(ROOT, result.doc)} on your Unsavely computer.`;
-  const subject = `${test ? '[Test] ' : ''}Unsavely digest, ${d.day}: ${d.items.length} saved post${d.items.length === 1 ? '' : 's'}`;
+  const subject = `${test ? '[Test] ' : ''}${d.title}: ${d.items.length} saved post${d.items.length === 1 ? '' : 's'}`;
   const plan = { slack: d.slack, whatsapp: capMessages(d.whatsapp, config.whatsappMaxMessages, where), email: [subject] };
   result.plan = Object.fromEntries(Object.entries(plan).map(([k, v]) => [k, v.length]));
   if (dryRun) { result.preview = plan; return result; }

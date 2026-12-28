@@ -21,7 +21,7 @@ test('buildDigest lists every reel with its note, creator, reel link and resourc
   assert.deepEqual(d.items.map(i => i.id), ['AAAAA2', 'AAAAA1'], 'grouped by kind: legacy ai shows as Tools, before Design');
   assert.match(d.markdown, /^# Unsavely digest, 2026-12-22/);
   assert.match(d.markdown, /Note for AAAAA1\./);
-  assert.match(d.markdown, /Ada @ada\.codes · \[Watch the reel\]\(https:\/\/www\.instagram\.com\/reel\/AAAAA1\/\)/);
+  assert.match(d.markdown, /Ada @ada\.codes · \[Open the post\]\(https:\/\/www\.instagram\.com\/reel\/AAAAA1\/\)/);
   assert.match(d.markdown, /- \[Claude Code\]\(https:\/\/claude\.com\/claude-code\) — agentic coding/);
   assert.doesNotMatch(d.markdown + d.html, /javascript:/, 'only http(s) links');
   assert.doesNotMatch(d.markdown, /No link/);
@@ -51,7 +51,7 @@ test('Slack and WhatsApp messages stay within their size limits', () => {
   assert.ok(d.slack.length > 1 && d.slack.every(m => m.length <= SLACK_LIMIT));
   assert.ok(d.whatsapp.length > 1 && d.whatsapp.every(m => m.length <= WHATSAPP_LIMIT));
   assert.match(d.slack[0], /<https:\/\/www\.instagram\.com\/reel\/B00000\/\|Reel B00000 &lt;b&gt;&amp;&lt;\/b&gt;>/);
-  assert.match(d.whatsapp.join('\n'), /Reel: https:\/\/www\.instagram\.com\/reel\/B00059\//);
+  assert.match(d.whatsapp.join('\n'), /Post: https:\/\/www\.instagram\.com\/reel\/B00059\//);
 });
 
 test('chunk splits an oversized block by lines', () => {
@@ -77,5 +77,29 @@ test('schedule: times are validated and the LaunchAgent runs the right script da
   assert.match(xml, /<key>Label<\/key><string>com\.reelshelf\.daily\.digest<\/string>/);
   assert.match(xml, /<string>scripts\/digest\.mjs<\/string>/);
   assert.match(xml, /<key>Hour<\/key><integer>7<\/integer><key>Minute<\/key><integer>5<\/integer>/);
-  assert.match(cronLine(job), /^5 7 \* \* \* cd .+ scripts\/digest\.mjs >> \/tmp\/d\.log 2>&1$/);
+  assert.match(cronLine(job), /^5 7 \* \* \* cd .+ scripts\/digest\.mjs --scheduled >> \/tmp\/d\.log 2>&1$/);
+});
+
+test('weekly and fortnightly digests are due on their day, and catch up when that day was missed', async () => {
+  const { isDue } = await import('../server/digest.mjs');
+  const at = (d, t = '09:00') => new Date(`${d}T${t}:00`);
+  // 2026-12-27 is a Sunday.
+  assert.equal(isDue({ now: at('2026-12-27'), every: 'week', day: 'sun', lastDay: '2026-12-20' }), true);
+  assert.equal(isDue({ now: at('2026-12-27', '07:00'), every: 'week', day: 'sun', lastDay: '2026-12-20' }), false); // before the time
+  assert.equal(isDue({ now: at('2026-12-28'), every: 'week', day: 'sun', lastDay: '2026-12-27' }), false);
+  assert.equal(isDue({ now: at('2026-12-29'), every: 'week', day: 'sun', lastDay: '2026-12-20' }), true);  // missed Sunday
+  assert.equal(isDue({ now: at('2026-12-27'), every: 'fortnight', day: 'sun', lastDay: '2026-12-20' }), false);
+  assert.equal(isDue({ now: at('2027-01-03'), every: 'fortnight', day: 'sun', lastDay: '2026-12-20' }), true);
+  assert.equal(isDue({ now: at('2026-12-29'), every: 'day', lastDay: '2026-12-28' }), true);
+  assert.equal(isDue({ now: at('2026-12-29'), every: 'day', lastDay: '2026-12-29' }), false);
+});
+
+test('a digest is grouped by collection and says which account each save came from', async () => {
+  const { buildDigest } = await import('../server/digest.mjs');
+  const row = (id, account, collection, title) => ({ id, account, collection, url: `https://x.com/a/status/${id}`, entry: { kind: 'tool', title, one_line: 'n', resources: [], creator: { name: 'C' } } });
+  const d = buildDigest([row('1', 1, 'ai', 'One'), row('2', 2, 'ai', 'Two'), row('3', 1, null, 'Three')],
+    { every: 'week', shelves: { ai: 'AI agents' }, sources: { 1: 'Instagram (@me)', 2: 'X (@me)' } });
+  assert.match(d.markdown, /^# Unsavely weekly, /);
+  assert.ok(d.markdown.indexOf('## AI agents') < d.markdown.indexOf('## More'));
+  assert.match(d.markdown, /from X \(@me\)/);
 });

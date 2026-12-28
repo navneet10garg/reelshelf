@@ -14,6 +14,7 @@ export const isLocalHost = h => /^(localhost|127\.0\.0\.1|\[::1\]|::1)$/i.test(h
 const BROWSERS = ['chrome', 'chromium', 'brave', 'edge', 'firefox', 'safari', 'opera', 'vivaldi'];
 const readFile = () => { try { return existsSync(settingsFile) ? JSON.parse(readFileSync(settingsFile, 'utf8')) : {}; } catch { return {}; } };
 
+export const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 export function check(k, v) {
   if (k === 'interests') return checkInterests(v);
   if (k === 'instagramUser' && v && !/^[A-Za-z0-9._]{1,30}$/.test(v)) return 'That does not look like an Instagram username';
@@ -24,6 +25,8 @@ export function check(k, v) {
   if (k === 'apiKey' && v && !/^[\x21-\x7e]{8,300}$/.test(v)) return 'That does not look like an API key';
   if (k === 'localModel' && !/^[\w.:-]{1,60}$/.test(v)) return 'Local model names look like qwen2.5:7b';
   if (k === 'autoSyncHours' && !(v >= 0 && v <= 168)) return 'Sync interval must be between 0 and 168 hours';
+  if (k === 'digestEvery' && !['day', 'week', 'fortnight'].includes(v)) return 'Send the digest every day, week or fortnight';
+  if (k === 'digestDay' && !DAYS.includes(v)) return 'Pick a day of the week';
   if (k === 'digestTime' && !/^([01]\d|2[0-3]):[0-5]\d$/.test(v)) return 'Digest time must look like 08:00';
   if (k === 'smtpPort' && ![25, 465, 587, 2525].includes(v)) return 'Mail port is usually 465 or 587';
   if (k === 'slackWebhookUrl' && v && !/^https:\/\/hooks\.slack\.com\//.test(v)) return 'A Slack webhook URL starts with https://hooks.slack.com/';

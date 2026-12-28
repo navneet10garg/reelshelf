@@ -12,7 +12,7 @@ const KIND_LABEL = Object.fromEntries(KINDS);
 const STAGE_LABEL = { triage: 'Checking topic', download: 'Downloading', perceive: 'Reading frames, slides and speech', analyze: 'Writing the entry and finding links' };
 
 const state = { reels: new Map(), queue: null, sync: null, settings: null, view: 'home', kind: new Set(), topic: new Set(), q: '', check: null, step: null, amount: 'all', howMany: '20', tools: null,
-  account: null, accts: null, adding: false, previous: 'draft', chooser: { mode: 'newest', n: '15' }, pick: null };
+  account: null, accts: null, coll: null, collections: null, adding: false, previous: 'draft', chooser: { mode: 'newest', n: '15' }, pick: null };
 // Which notes have been opened: kept in this browser only, to show what is new to you.
 const opened = new Set((() => { try { return JSON.parse(localStorage.getItem('rs.opened') || '[]'); } catch { return []; } })());
 const markOpened = id => { noteReadToday(); if (opened.has(id)) return; opened.add(id); try { localStorage.setItem('rs.opened', JSON.stringify([...opened])); } catch {} };
@@ -43,6 +43,7 @@ function matches(r) {
   if (state.kind.size && !state.kind.has(kindOf(e))) return false;
   if (state.topic.size && !(e.topics || []).some(t => state.topic.has(t.toLowerCase()))) return false;
   if (state.lens && !lensFn(state.lens)?.(r)) return false;
+  if (!inColl(r)) return false;
   if (state.q && !state.q.toLowerCase().split(/\s+/).every(w => hay(r).includes(w))) return false;
   return true;
 }
@@ -57,7 +58,7 @@ function chipRow(rowSel, items, set) {
   }
 }
 function buildFilters() {
-  const all = entries();
+  const all = entries().filter(inColl);
   const kc = new Map(), tc = new Map();
   for (const r of all) {
     kc.set(kindOf(r.entry), (kc.get(kindOf(r.entry)) || 0) + 1);
@@ -471,7 +472,7 @@ function shelfHero() {
   return `<section class="shelf-hero">
     <div class="shelf-head">
       <h1 class="stack small"><span>${all.length} ${all.length === 1 ? 'note' : 'notes'}.</span><span>${unread ? `${unread} new to you.` : 'All caught up.'}</span><span>${creators} ${creators === 1 ? 'creator' : 'creators'}.</span></h1>
-      <p class="sub">Your saves, turned into short notes with every link. New ones appear here on their own.</p>
+      <p class="sub">${allScope() ? `Everything you saved on ${acctList().map(a => `@${esc(a.handle)}`).join(', ')}, in one place.` : 'Your saves, turned into short notes with every link.'} New ones appear here on their own.</p>
       <div class="btns">${unread ? `<button class="btn" type="button" data-only-unread>Show what's new</button>` : ''}<button class="btn ghost" type="button" data-open="${esc(p.id)}">${fresh ? "Read today's pick" : 'Read it again'}</button></div>
     </div>
     <article class="spotlight k-${kindOf(e)}" data-open="${esc(p.id)}" tabindex="0" role="button" aria-label="Today's pick: ${esc(e.title)}">
@@ -493,7 +494,7 @@ function card(r) {
     ? `<img alt="" loading="lazy" src="${mediaSrc(r, k[0])}">${k[1] ? `<img class="alt" alt="" loading="lazy" src="${mediaSrc(r, k[1])}">` : ''}`
     : `<div class="blank"><span>${esc(e.takeaways[0]?.point || e.one_line)}</span></div>`;
   return `<article class="card k-${kindOf(e)}${enter ? ' enter' : ''}" data-id="${esc(r.id)}" tabindex="0" role="button">
-      <div class="thumb">${thumbHtml}<span class="field-tag glass">${esc(fieldOf(e))}</span>${isNew ? '<span class="new" title="Not opened yet"></span>' : ''}</div>
+      <div class="thumb">${thumbHtml}<span class="field-tag glass">${esc(fieldOf(e))}</span>${isNew ? '<span class="new" title="Not opened yet"></span>' : ''}${sourceTag(r)}</div>
       <div class="body"><h2>${esc(e.title)}</h2><p class="one">${esc(e.one_line)}</p>
       <div class="by"><span class="mono">${monogram(e.creator?.name || r.handle)}</span><span class="who">${esc(e.creator?.name || r.creator || '')}</span>${links ? `<span class="lk">${links} ${links === 1 ? 'link' : 'links'}</span>` : ''}</div></div>
     </article>`;
@@ -502,9 +503,9 @@ function viewLibrary(list) {
   if (!entries().length) return state.reels.size ? viewWorking() : viewWelcome();
   const filtering = state.kind.size || state.topic.size || state.q || state.lens;
   if (!list.length) return `${lensRow()}<div class="nomatch"><h2>${state.lens === 'new' ? "You've opened everything here" : 'Nothing matches that'}</h2><p class="sub">${state.q ? `No note mentions “${esc(state.q)}” with these filters.` : 'Try fewer filters.'}</p><button class="btn" type="button" data-clear>Show all notes</button></div>`;
-  const head = filtering ? `<div class="resultline"><b>${list.length}</b> of ${entries().length} notes</div>` : shelfHero();
+  const head = filtering ? `<div class="resultline"><b>${list.length}</b> of ${entries().length} notes</div>` : state.coll ? '' : shelfHero();
   const rail = shelfRail(list);
-  return `${head}${filtering ? '' : savesStrip()}${lensRow()}<div class="libwrap${rail ? ' with-rail' : ''}"><div class="grid">${list.map(card).join('')}</div>${rail}</div>${filtering ? '' : savesEnd()}`;
+  return `${head}${scopeSwitch()}${collBar()}${filtering || state.coll ? '' : savesStrip()}${lensRow()}<div class="libwrap${rail ? ' with-rail' : ''}"><div class="grid">${list.map(card).join('')}</div>${rail}</div>${filtering ? '' : savesEnd()}`;
 }
 
 function allResources(list) {
@@ -610,7 +611,7 @@ function render() {
   if (v === viewPick && $('#main .picker') && !state.pick.redraw) { const bar = $('#pickBar'); if (bar && !state.pick.sel.size) bar.innerHTML = pickBar(); statusPill(); return; }
   if (v === viewPick) state.pick.redraw = false;
   if (patchProgress()) { statusPill(); return; }
-  const sig = [state.step, state.view, list.map(r => r.id).join(), opened.size, [...state.kind, ...state.topic].join(), state.q, state.lens, dayIndex(), state.profileStamp].join('|');
+  const sig = [state.step, state.view, list.map(r => r.id).join(), opened.size, [...state.kind, ...state.topic].join(), state.q, state.lens, dayIndex(), state.profileStamp, state.coll, state.collections?.at, state.collections?.busy, allScope()].join('|');
   if ((v === viewLibrary || v === viewHome) && entries().length && sig === lastSig && $('#main .grid, #main .nomatch, #main .home')) { statusPill(); updateBadges(); return; }
   lastSig = sig;
   state.lastList = list;
@@ -863,7 +864,7 @@ function setQueue(q) {
 function connect() {
   const es = new EventSource('/api/events');
   // Only the open account's posts belong in this page; other accounts just update their counts.
-  es.addEventListener('reel', e => { const d = JSON.parse(e.data); if (d.reel && d.reel.account === state.account) state.reels.set(d.reel.id, d.reel); setQueue(d.queue); renderSoon(); });
+  es.addEventListener('reel', e => { const d = JSON.parse(e.data); if (d.reel && (d.reel.account === state.account || allScope())) state.reels.set(d.reel.id, d.reel); setQueue(d.queue); renderSoon(); });
   es.addEventListener('accounts', e => { state.accts = JSON.parse(e.data); renderAcctBtn(); if (state.view === 'accounts') renderSoon(); });
   es.addEventListener('queue', e => {
     setQueue(JSON.parse(e.data));
@@ -885,6 +886,7 @@ function connect() {
     renderSoon();
   });
   es.addEventListener('profile', () => loadProfile());
+  es.addEventListener('collections', e => onCollections(JSON.parse(e.data)));
   es.addEventListener('removed', e => { state.reels.delete(JSON.parse(e.data).id); renderSoon(); });
   es.onerror = () => { es.close(); setTimeout(() => load().then(connect), 4000); };
 }
@@ -999,10 +1001,12 @@ function renderSettings() {
       <label class="field"><span>Check for new saved posts</span><select id="setSync">${[[0, 'Never (manual only)'], [1, 'Every hour'], [3, 'Every 3 hours'], [6, 'Every 6 hours'], [12, 'Every 12 hours'], [24, 'Once a day']].map(([v, l]) => `<option value="${v}"${Number(st.autoSyncHours) === v ? ' selected' : ''}>${l}</option>`).join('')}</select>
         <small>While this computer is on and Unsavely is running. ${state.sync?.lastSyncAt ? `Last checked ${new Date(state.sync.lastSyncAt).toLocaleString()}.` : ''}</small></label>
       <div class="btns"><button class="btn" data-save="instagram" type="button">Save</button><button class="btn ghost" id="setImportAll" type="button">Choose saves to read</button></div>`,
-    digest: () => `<h3>Daily digest</h3>
-      <p class="hint">Every morning, one message with each post that finished since the last digest: its one-line takeaway, the creator, the link to the post and every tool, video or article it mentions.</p>
+    digest: () => `<h3>Digest</h3>
+      <p class="hint">One message with every note that finished since the last digest, from all your accounts, grouped by collection: the one-line takeaway, the creator, the link to the post and every tool, video or article it mentions.</p>
       <div class="form-grid">
-        <label class="field check"><input id="dgOn" type="checkbox"${st.digestEnabled ? ' checked' : ''}><span>Send a digest every day</span></label>
+        <label class="field check"><input id="dgOn" type="checkbox"${st.digestEnabled ? ' checked' : ''}><span>Send me a digest</span></label>
+        <label class="field"><span>How often</span><select id="dgEvery">${[['day', 'Every day'], ['week', 'Every week'], ['fortnight', 'Every two weeks']].map(([v, l]) => `<option value="${v}"${(st.digestEvery || 'day') === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+        <label class="field" id="dgDayWrap"${(st.digestEvery || 'day') === 'day' ? ' hidden' : ''}><span>On</span><select id="dgDay">${[['mon', 'Monday'], ['tue', 'Tuesday'], ['wed', 'Wednesday'], ['thu', 'Thursday'], ['fri', 'Friday'], ['sat', 'Saturday'], ['sun', 'Sunday']].map(([v, l]) => `<option value="${v}"${(st.digestDay || 'sun') === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
         ${field('dgTime', 'At', st.digestTime || '08:00', { type: 'time' })}
       </div>
       <div class="channel"><div class="chhead"><strong>Slack</strong> <em>free</em> ${on('slack')}</div>
@@ -1061,7 +1065,7 @@ function renderSettings() {
   const now = $('#dgNow'); if (now) now.onclick = () => digestCall('/api/digest/now', {});
 }
 function digestPatch() {
-  return { digestEnabled: val('dgOn'), digestTime: val('dgTime'), slackWebhookUrl: val('slackUrl'), mailTo: val('mailTo'), smtpUser: val('smtpUser'),
+  return { digestEnabled: val('dgOn'), digestEvery: val('dgEvery'), digestDay: val('dgDay'), digestTime: val('dgTime'), slackWebhookUrl: val('slackUrl'), mailTo: val('mailTo'), smtpUser: val('smtpUser'),
     smtpPass: val('smtpPass'), smtpHost: val('smtpHost'), smtpPort: val('smtpPort'), twilioAccountSid: val('twSid'), twilioAuthToken: val('twTok'),
     whatsappFrom: val('waFrom'), whatsappTo: val('waTo') };
 }
@@ -1123,7 +1127,7 @@ $('#addNumber').onclick = async () => {
 $('#q').addEventListener('input', e => { state.q = e.target.value.trim(); render(); });
 // Once you scroll into the notes, the header folds down to the search box.
 addEventListener('scroll', () => $('.top').classList.toggle('folded', scrollY > 260), { passive: true });
-function clearFilters() { state.kind.clear(); state.topic.clear(); state.q = ''; state.lens = null; $('#q').value = ''; render(); }
+function clearFilters() { state.kind.clear(); state.topic.clear(); state.q = ''; state.lens = null; state.coll = null; $('#q').value = ''; render(); }
 $('#clear').onclick = clearFilters;
 document.addEventListener('keydown', e => { if (e.key === '/' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName) && !document.querySelector('dialog[open]')) { e.preventDefault(); $('#q').focus(); } });
 window.addEventListener('hashchange', handleIncoming);
@@ -1137,6 +1141,8 @@ async function load() {
   state.sync = d.sync;
   state.settings = { ...(state.settings || {}), ...d.settings };
   state.reels = new Map(d.reels.map(r => [r.id, r]));
+  state.collections = d.collections || null;
+  if (allScope()) { const all = await api(reelsPath()); state.reels = new Map(all.reels.map(r => [r.id, r])); }
   // /?setup arrives from the welcome page's "Set up my library" button.
   const qs = new URLSearchParams(location.search);
   if (qs.has('setup')) { state.step = 0; history.replaceState(null, '', '/'); loadTools(); }

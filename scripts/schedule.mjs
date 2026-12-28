@@ -28,7 +28,7 @@ const NODE = ['/opt/homebrew/bin/node', '/usr/local/bin/node', '/usr/bin/node']
 // entries) so yt-dlp, ffmpeg, whisper-cli and claude are found.
 const PATH = [...new Set([dirname(NODE), ...(process.env.PATH || '/usr/local/bin:/usr/bin:/bin').split(':')])]
   .filter(p => p && !/node_modules|node-gyp-bin|\/\.claude\/|cryptexd/.test(p)).join(':');
-const nodeArgs = script => [NODE, '--env-file-if-exists=.env', join('scripts', script)];
+const nodeArgs = script => [NODE, '--env-file-if-exists=.env', join('scripts', script), ...(script === 'digest.mjs' ? ['--scheduled'] : [])];
 
 export function plist({ label, script, time, log }) {
   return `<?xml version="1.0" encoding="UTF-8"?>

@@ -32,6 +32,12 @@ Views: **Home** (what's new and waiting, a daily pick, recommended reads ranked 
 
 Reddit's API no longer accepts new apps, so Unsavely never uses it. Each saved post arrives with its title, subreddit, text and link, so topics are checked and notes are written without opening the post again. Saved comments aren't read yet. If Reddit shows its bot check ("blocked by network security"), Unsavely stops and never tries to get past it.
 
+## Collections and digests
+
+Unsavely sorts every note into a handful of collections, like *AI agents* or *Strength & mobility*, so you can read one shelf at a time instead of the whole pile. One small AI pass names them from your notes' topics; new notes are filed automatically, with no extra AI cost per post. Rename any collection, or press **Re-sort** to draw them again.
+
+With more than one account (on any site), the Library can show **all accounts together**, and the digest (daily, weekly or every two weeks) covers all of them, grouped by collection.
+
 ## How it works
 
 ```
@@ -129,7 +135,9 @@ Before setup, the app shows the public website itself at `/welcome/`, with its b
 | `DIGEST_ENABLED` | off | `1` to send the digest daily from the running app (also in the app) |
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` / `MAIL_TO` | none / `465` | Email digest; for Gmail use `smtp.gmail.com` and an [app password](https://myaccount.google.com/apppasswords) |
 | `DIGEST_PROCESS_TIME` | `02:00` | Daily time (local, 24-hour) the schedule works through the queue |
-| `DIGEST_TIME` | `08:00` | Daily time the digest is written and sent |
+| `DIGEST_TIME` | `08:00` | Time the digest is written and sent |
+| `DIGEST_EVERY` | `day` | `day`, `week` or `fortnight` |
+| `DIGEST_DAY` | `sun` | Weekday for weekly and fortnightly digests (`mon` … `sun`) |
 | `SLACK_WEBHOOK_URL` | none | Slack [incoming webhook](https://api.slack.com/messaging/webhooks) for the digest |
 | `TWILIO_ACCOUNT_SID` / `TWILIO_AUTH_TOKEN` | none | Twilio account, to send the digest on WhatsApp |
 | `TWILIO_WHATSAPP_FROM` / `WHATSAPP_TO` | none | Twilio's WhatsApp sender and your number (`+15551234567`; several separated by commas) |

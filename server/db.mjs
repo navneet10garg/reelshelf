@@ -29,7 +29,7 @@ CREATE INDEX IF NOT EXISTS reels_status ON reels(status);
 // Columns added after the first version.
 const have = new Set(db.prepare('PRAGMA table_info(reels)').all().map(c => c.name));
 for (const [col, type] of [['handle', 'TEXT'], ['kind', 'TEXT'], ['entry', 'TEXT'], ['skip_reason', 'TEXT'], ['attempts', 'INTEGER NOT NULL DEFAULT 0'], ['media', 'TEXT'], ['likes', 'INTEGER'],
-  ['account', 'INTEGER'], ['code', 'TEXT'], ['prio', 'REAL']]) {
+  ['account', 'INTEGER'], ['code', 'TEXT'], ['prio', 'REAL'], ['collection', 'TEXT']]) {
   if (!have.has(col)) db.exec(`ALTER TABLE reels ADD COLUMN ${col} ${type}`);
 }
 // Each Instagram account has its own library: reels.account points here. status 'running' keeps its
@@ -151,7 +151,7 @@ export function publicRow(r) {
   if (!r) return r;
   return {
     id: r.id, account: r.account ?? null, code: r.code ?? r.id, caption: r.caption ? String(r.caption).slice(0, 240) : '', url: r.url, status: r.status, step: r.step, error: r.error, title: r.title, creator: r.creator, handle: r.handle,
-    upload_date: r.upload_date, duration: r.duration, kind: r.kind, media: r.media, skip_reason: r.skip_reason, added_at: r.added_at, likes: r.likes ?? null,
+    upload_date: r.upload_date, duration: r.duration, kind: r.kind, media: r.media, skip_reason: r.skip_reason, added_at: r.added_at, likes: r.likes ?? null, collection: r.collection ?? null,
     entry: r.entry ? JSON.parse(r.entry) : null,
   };
 }

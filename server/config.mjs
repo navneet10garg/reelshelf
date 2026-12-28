@@ -44,9 +44,11 @@ export const config = {
   apiModel: env('LLM_MODEL', ''),
   apiKey: env('LLM_API_KEY', ''),                       // not needed for servers on this computer
 
-  // Daily digest and its delivery channels (each optional).
+  // The digest (daily, weekly or fortnightly) and its delivery channels (each optional).
   digestEnabled: env('DIGEST_ENABLED', '') === '1', // the running app sends the digest daily at digestTime
   digestTime: env('DIGEST_TIME', '08:00'),             // HH:MM local: send the digest
+  digestEvery: env('DIGEST_EVERY', 'day'),             // day, week or fortnight
+  digestDay: env('DIGEST_DAY', 'sun'),                 // for week and fortnight: mon, tue, wed, thu, fri, sat or sun
   digestProcessTime: env('DIGEST_PROCESS_TIME', '02:00'), // HH:MM local: work through the queue
   slackWebhookUrl: env('SLACK_WEBHOOK_URL', ''),
   twilioAccountSid: env('TWILIO_ACCOUNT_SID', ''),
@@ -68,7 +70,7 @@ export const EDITABLE = {
   interests: 'list',
   instagramUser: 'string', cookiesFromBrowser: 'string', autoSyncHours: 'number',
   llm: 'string', localModel: 'string', apiBaseUrl: 'string', apiModel: 'string', apiKey: 'string',
-  digestEnabled: 'boolean', digestTime: 'string',
+  digestEnabled: 'boolean', digestTime: 'string', digestEvery: 'string', digestDay: 'string',
   slackWebhookUrl: 'string', smtpHost: 'string', smtpPort: 'number', smtpUser: 'string', smtpPass: 'string',
   mailFrom: 'string', mailTo: 'string',
   twilioAccountSid: 'string', twilioAuthToken: 'string', whatsappFrom: 'string', whatsappTo: 'string',

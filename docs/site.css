@@ -444,3 +444,21 @@ html:not([data-mode="app"]) .only-app{display:none!important}
 .story[data-s="2"] mark[data-k="essay"]{transition-delay:.18s}.story[data-s="2"] mark[data-k="video"]{transition-delay:.36s}
 .chip.c-essay{background:color-mix(in srgb,var(--signal) 30%,var(--paper-solid))}
 .story[data-s="3"] .c-essay{transition-delay:.1s}.story[data-s="3"] .c-video{transition-delay:.2s}
+
+/* Collections, every account and the digest */
+.shelf-points{list-style:none;margin:32px 0 0;padding:0;display:grid;gap:18px;max-width:46ch}
+.shelf-points li{font:400 17px/1.5 var(--serif);color:var(--ink2)}
+.shelf-points b{display:block;font:600 17px/1.3 var(--display);color:var(--ink);margin-bottom:2px}
+.shelf-demo{position:relative;display:grid;gap:14px;padding:22px;border-radius:28px;background:var(--paper);backdrop-filter:blur(24px) saturate(140%);-webkit-backdrop-filter:blur(24px) saturate(140%);box-shadow:var(--e3)}
+.sd-bar{display:flex;gap:8px;flex-wrap:wrap}
+.sd-bar span{font:500 13.5px var(--text);padding:7px 13px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--rule);color:var(--ink2)}
+.sd-bar .on{background:var(--ink);color:var(--paper-solid);box-shadow:none}
+.sd-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.sd-card{min-height:150px;border-radius:16px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(160deg,var(--sky1),var(--sky2));box-shadow:var(--e1)}
+.sd-card:nth-child(2){background:linear-gradient(160deg,var(--sky0),var(--sky1))}
+.sd-card b{font:600 14px/1.3 var(--display);color:var(--ink)}
+.sd-src{align-self:flex-start;font:600 11px var(--text);font-style:normal;padding:3px 9px;border-radius:999px;background:var(--paper-solid);color:var(--ink);box-shadow:var(--e1)}
+.sd-digest{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;padding:14px 16px;border-radius:16px;background:var(--paper-solid);box-shadow:var(--e1);font:400 14px var(--text);color:var(--ink2)}
+.sd-digest b{font:600 15px var(--display);color:var(--ink);width:100%}
+.sd-digest span::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--signal);margin-right:7px;vertical-align:1px}
+@media (max-width:860px){.shelves-sec .split{grid-template-columns:1fr}.sd-cards{grid-template-columns:1fr 1fr}.sd-card:nth-child(3){display:none}}

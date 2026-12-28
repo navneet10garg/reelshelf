@@ -7,7 +7,8 @@ import { spawn } from 'node:child_process';
 import { timingSafeEqual } from 'node:crypto';
 import { config, paths, ROOT } from './config.mjs';
 import * as store from './db.mjs';
-import { events, start, queueState, setPaused, retryAi, retryInstagram } from './queue.mjs';
+import { events, start, queueState, setPaused, retryAi, retryInstagram, reshelfSoon } from './queue.mjs';
+import * as collections from './collections.mjs';
 import { parseReelUrl } from './text.mjs';
 import { save as saveSettings, publicSettings, getState, setState } from './settings.mjs';
 import { normalizeInterests } from './interests.mjs';
@@ -17,7 +18,7 @@ import * as instagram from './instagram.mjs';
 import * as xsrc from './x.mjs';
 import { runDigest } from './digest-run.mjs';
 import { channels } from './deliver.mjs';
-import { localDate } from './digest.mjs';
+import { localDate, isDue } from './digest.mjs';
 import { taste, backlog, fallbackPersona, writePersona, safeNotes } from './profile.mjs';
 import { ask, apiState } from './llm.mjs';
 import * as accounts from './accounts.mjs';
@@ -207,8 +208,25 @@ async function api(req, res, url) {
       return send(res, 202, { writing: true });
     }
   }
+  // Collections: every account's notes on shared shelves. GET shows them; POST /organize draws them again;
+  // POST /:id {name} renames one (an empty name goes back to the automatic one).
+  if (parts[1] === 'collections') {
+    if (method === 'GET' && parts.length === 2) return send(res, 200, collections.overview());
+    if (method === 'POST' && parts[2] === 'organize') {
+      if (collections.isBusy()) return send(res, 202, { busy: true });
+      events.emit('collections', { ...collections.overview(), busy: true });
+      collections.organize(ask, { log: l => console.log(l) }).catch(() => {}).finally(() => events.emit('collections', collections.overview()));
+      return send(res, 202, { busy: true });
+    }
+    if (method === 'POST' && parts[2]) {
+      const body = await readJson(req);
+      if (collections.rename(decodeURIComponent(parts[2]), body.name) === null) return send(res, 404, { error: 'No such collection.' });
+      events.emit('collections', collections.overview());
+      return send(res, 200, collections.overview());
+    }
+  }
   if (parts[1] === 'reels' && parts.length === 2) {
-    if (method === 'GET') return send(res, 200, { reels: store.list(cur()?.id), queue: queueState(), sync: instagram.syncState(), settings: settingsOut(), accounts: overview() });
+    if (method === 'GET') return send(res, 200, { reels: url.searchParams.get('scope') === 'all' ? store.listAll() : store.list(cur()?.id), collections: collections.overview(), queue: queueState(), sync: instagram.syncState(), settings: settingsOut(), accounts: overview() });
     if (method === 'POST') {
       const body = await readJson(req);
       const acct = cur();
@@ -356,9 +374,10 @@ async function api(req, res, url) {
     const onReel = d => write('reel', d), onQueue = d => write('queue', d), onRemoved = id => write('removed', { id }), onSync = d => write('sync', d), onProfile = () => write('profile', {});
     events.on('reel', onReel); events.on('queue', onQueue); events.on('removed', onRemoved); instagram.syncEvents.on('sync', onSync); events.on('profile', onProfile);
     const onAccounts = d => write('accounts', d); events.on('accounts', onAccounts);
+    const onCollections = d => write('collections', d); events.on('collections', onCollections);
     const ping = setInterval(() => res.write(': ping\n\n'), 25000);
     write('queue', queueState());
-    req.on('close', () => { clearInterval(ping); events.off('reel', onReel); events.off('queue', onQueue); events.off('removed', onRemoved); instagram.syncEvents.off('sync', onSync); events.off('profile', onProfile); events.off('accounts', onAccounts); });
+    req.on('close', () => { clearInterval(ping); events.off('reel', onReel); events.off('queue', onQueue); events.off('removed', onRemoved); instagram.syncEvents.off('sync', onSync); events.off('profile', onProfile); events.off('accounts', onAccounts); events.off('collections', onCollections); });
     return;
   }
   return send(res, 404, { error: 'unknown endpoint' });
@@ -412,6 +431,7 @@ server.listen(config.port, config.host, () => {
   console.log(`Unsavely running at http://${shown.includes(':') ? `[${shown}]` : shown}:${config.port}`);
   console.log(config.demo ? 'Example library (read-only)' : config.llm === 'local' ? `Notes by the free local model (${config.localModel}) in Ollama` : config.llm === 'api' ? `Notes by ${config.apiModel || 'another model'} at ${config.apiBaseUrl || '(not set)'}` : `Notes by Claude (${config.entryModel}) through the local Claude Code CLI`);
   start();
+  if (!config.demo) reshelfSoon(8000); // an existing library gets its collections shortly after start
   instagram.startAutoSync();
   startDigestSchedule();
 });
@@ -420,14 +440,12 @@ server.listen(config.port, config.host, () => {
 instagram.syncEvents.on('sync', d => { if (!d.running) events.emit('accounts', overview()); });
 instagram.syncEvents.on('added', id => events.emit('reel', { reel: store.publicRow(store.get(id)), queue: queueState() }));
 
-// Daily digest while the app runs: once a day, at or after digestTime (local).
+// The digest while the app runs: daily, weekly or fortnightly, at or after digestTime (local).
 function startDigestSchedule() {
   setInterval(async () => {
     if (!config.digestEnabled) return;
-    const now = new Date(), today = localDate(now);
-    const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-    if (hhmm < config.digestTime || getState('lastDigestDay') === today) return;
-    setState('lastDigestDay', today);
+    if (!isDue({ every: config.digestEvery, day: config.digestDay, time: config.digestTime, lastDay: getState('lastDigestDay') })) return;
+    setState('lastDigestDay', localDate());
     try { await runDigest({ log: l => console.log(l) }); } catch (e) { console.error(`[digest] ${e.message}`); }
   }, 60 * 1000).unref();
 }
