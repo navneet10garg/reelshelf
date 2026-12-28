@@ -33,8 +33,8 @@ export async function runDigest({ dryRun = false, since = null, test = false, on
   result.doc = `${base}.md`;
   log(`[digest] ${d.items.length} posts, ${d.links.length} unique links → ${result.doc} (and .html)`);
 
-  const where = `Full digest: ${relative(ROOT, result.doc)} on your ReelShelf computer.`;
-  const subject = `${test ? '[Test] ' : ''}ReelShelf digest, ${d.day}: ${d.items.length} saved post${d.items.length === 1 ? '' : 's'}`;
+  const where = `Full digest: ${relative(ROOT, result.doc)} on your Unsavely computer.`;
+  const subject = `${test ? '[Test] ' : ''}Unsavely digest, ${d.day}: ${d.items.length} saved post${d.items.length === 1 ? '' : 's'}`;
   const plan = { slack: d.slack, whatsapp: capMessages(d.whatsapp, config.whatsappMaxMessages, where), email: [subject] };
   result.plan = Object.fromEntries(Object.entries(plan).map(([k, v]) => [k, v.length]));
   if (dryRun) { result.preview = plan; return result; }

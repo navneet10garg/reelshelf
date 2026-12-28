@@ -66,6 +66,22 @@ CREATE TABLE IF NOT EXISTS saved (
 );
 CREATE INDEX IF NOT EXISTS reels_account ON reels(account, status);
 `);
+// Accounts on several sites: platform is 'instagram', 'x' or 'reddit', and a handle is unique per site (the same
+// person often uses one name everywhere). Older databases had handle UNIQUE on its own: rebuild once, keeping ids.
+// sources: what to read (X: bookmarks and chosen lists). feed: unused (kept so older databases need no change).
+{
+  const cols = new Set(db.prepare('PRAGMA table_info(accounts)').all().map(c => c.name));
+  if (!cols.has('platform')) {
+    db.exec(`BEGIN;
+      CREATE TABLE accounts_v2 (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, platform TEXT NOT NULL DEFAULT 'instagram', handle TEXT NOT NULL, ig_id TEXT, full_name TEXT,
+        browser TEXT NOT NULL DEFAULT 'chrome', profile TEXT, status TEXT NOT NULL DEFAULT 'running', interests TEXT, last_sync_at TEXT,
+        sources TEXT, feed TEXT, created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')), UNIQUE (platform, handle));
+      INSERT INTO accounts_v2 (id, handle, ig_id, full_name, browser, profile, status, interests, last_sync_at, created_at)
+        SELECT id, handle, ig_id, full_name, browser, profile, status, interests, last_sync_at, created_at FROM accounts;
+      DROP TABLE accounts; ALTER TABLE accounts_v2 RENAME TO accounts; COMMIT;`);
+  }
+}
 // One row per digest that was delivered; the latest period_end is where the next digest starts.
 db.exec(`
 CREATE TABLE IF NOT EXISTS digests (

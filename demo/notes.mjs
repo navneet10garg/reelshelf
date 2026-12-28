@@ -1,4 +1,4 @@
-// The example library: made-up notes that show what ReelShelf writes, across cooking, fitness, travel and money.
+// The example library: made-up notes that show what Unsavely writes, across cooking, fitness, travel and money.
 // Creators are fictional (handles start with "example."), every note is marked as an example in the app, and links
 // go only to well-known public pages or to search results, never to an invented product page.
 const amazon = q => `https://www.amazon.com/s?k=${encodeURIComponent(q)}`;

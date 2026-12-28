@@ -13,7 +13,7 @@ export function buildMessage({ from, to, subject, text, html }) {
   const boundary = 'rs_' + randomBytes(12).toString('hex');
   const domain = (from.split('@')[1] || 'reelshelf.local').replace(/[^A-Za-z0-9.-]/g, '');
   return [
-    `From: ReelShelf <${clean(from)}>`,
+    `From: Unsavely <${clean(from)}>`,
     `To: ${to.map(clean).join(', ')}`,
     `Subject: ${encodeHeader(clean(subject))}`,
     `Date: ${new Date().toUTCString().replace('GMT', '+0000')}`,

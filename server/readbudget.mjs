@@ -9,7 +9,7 @@ import { existsSync, readdirSync, rmSync, statSync, readFileSync, writeFileSync 
 import { join } from 'node:path';
 
 export const MAX_IMAGES = 20, MAX_IMAGE_BYTES = 3.5 * 1024 * 1024, MAX_TEXT = 40000;
-const TEXT_FILES = ['transcript.txt', 'ocr.txt'];
+const TEXT_FILES = ['transcript.txt', 'ocr.txt', 'post.txt'];
 
 export function fitReadBudget(dir, { maxImages = MAX_IMAGES, maxText = MAX_TEXT } = {}) {
   const out = { images: 0, dropped: 0, truncated: [] };

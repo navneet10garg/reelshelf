@@ -1,4 +1,4 @@
-# ReelShelf website: design brief (Behance research, 2026-12-24)
+# Unsavely website: design brief (Behance research, 2026-12-24)
 
 What I did: searched Behance for "app landing page", "notes app branding", "AI product website", "scroll animation website", "brand identity motion app" and "reading app website". I opened 13 projects and scrolled through them with screenshots. Everything in section 1 comes from what I saw on the pages. Text from the projects is paraphrased, not quoted.
 
@@ -8,10 +8,10 @@ What I did: searched Behance for "app landing page", "notes app branding", "AI p
 
 ### 1. arca: Save anything. Ask later.
 Basel Alrefai · https://www.behance.net/gallery/257954667/arca-Save-anything-Ask-later
-This is ReelShelf's closest product neighbour: an AI agent for saved links.
+This is Unsavely's closest product neighbour: an AI agent for saved links.
 - **Two-tone headline.** The first clause is in full white and the second clause, in the same size, is in about 45% grey ("An agent for your saved links." then a grey clause about finding and answering). This is the same idea as the owner's "44 notes. / 44 new to you." stack, so it confirms that device is current and worth keeping as a signature.
-- **Case-study meta strip** under the intro: four labelled columns (Category / Role / Platform / Deliverables) with a hairline above them. Reuse it as a small spec strip under ReelShelf's hero: *Runs on: your Mac · Reads: speech, on-screen text, slides · Stores: on your disk · Costs: nothing*.
-- **Glass notification over a lifestyle photo.** A frosted "Saved Links" card (thumbnail, title, small meta) sits over a sunny photo of someone on their phone. Use this pattern for the Gemini images: a person scrolling reels with a frosted ReelShelf note card composited on top.
+- **Case-study meta strip** under the intro: four labelled columns (Category / Role / Platform / Deliverables) with a hairline above them. Reuse it as a small spec strip under Unsavely's hero: *Runs on: your Mac · Reads: speech, on-screen text, slides · Stores: on your disk · Costs: nothing*.
+- **Glass notification over a lifestyle photo.** A frosted "Saved Links" card (thumbnail, title, small meta) sits over a sunny photo of someone on their phone. Use this pattern for the Gemini images: a person scrolling reels with a frosted Unsavely note card composited on top.
 - **Problem/solution as an auto-advancing carousel** with "Pause to read the details" and a 01/04 progress bar. Here the numbers are honest because it is a real sequence. Also a "journey graph" where a line drops through stages (save → forget → search → give up) with small stats.
 - **Each feature section shows the product doing one thing.** A left-aligned black/grey two-tone headline sits next to one hand-held phone shot. The reminder example: a big "16" date card plus a dark calendar tile.
 - Avoid: the hot pink gradient wash everywhere. It is their brand, it is saturated, and it would clash with cobalt.
@@ -20,12 +20,12 @@ This is ReelShelf's closest product neighbour: an AI agent for saved links.
 Glib Kovalov and co-owners · https://www.behance.net/gallery/259359835/Kern-Branding-Website-App-Design
 - **Gantt-style process timeline** (wireframing → visual direction → UI → development → motion → outcome) as pill bars on a dark day-axis. You could reuse the idea for "what happens to a reel": fetch → transcribe → read slides → summarise → link → shelve, as pills along a time axis in seconds.
 - **The grid is shown, not hidden.** One panel draws the desktop column structure (hatched gutters and margins), labelled "Alignment structure". It is a good model for a brand/system page.
-- **The app icon on a home-screen render** (iOS preview, 9:41) beside a flat icon tile and a "geometric construction" panel. This is the standard set of three for presenting an icon, and ReelShelf needs one for its PWA icon.
+- **The app icon on a home-screen render** (iOS preview, 9:41) beside a flat icon tile and a "geometric construction" panel. This is the standard set of three for presenting an icon, and Unsavely needs one for its PWA icon.
 - Avoid: all-caps micro labels on every panel. It is the cliché we want to drop.
 
 ### 3. After Dark: Branding, Website & Running App
 Anatolii Borovets · https://www.behance.net/gallery/259549141/After-Dark-Branding-Website-Running-App
-- **A long pull-quote opens the page,** with one phrase in the accent colour mid-sentence and a founder portrait card on the left. ReelShelf could open its "Why" section with a first-person line from the owner, with one accented phrase.
+- **A long pull-quote opens the page,** with one phrase in the accent colour mid-sentence and a founder portrait card on the left. Unsavely could open its "Why" section with a first-person line from the owner, with one accented phrase.
 - **Bento layout for challenge and design decision:** a central hero image, three challenge cards on the left and three decision cards on the right, so the problem→answer mapping can be read across the row.
 - **A small app card floats on the hero image** (a run-club card that reads "Less chat. More miles."). It shows the product inside the brand image instead of in a separate device shot.
 - Avoid: the dot-matrix "01/02/03" numerals and the black-and-orange nightlife mood. They are off-brand for an airy sky palette.
@@ -39,25 +39,25 @@ Yevhen Koval · https://www.behance.net/gallery/253736431/Orbit-AI-Minimalist-Sa
 
 ### 5. Capitalist: Editorial News Platform & Design System
 Ilaha Alieva · https://www.behance.net/gallery/260210249/Capitalist-Editorial-News-Platform-Design-System
-- **Serif display headlines in sentence case on warm paper** ("Six goals shaped every screen." style). This is the editorial voice to borrow for ReelShelf's reading sections in Iowan Old Style.
-- **User flows as rows of small boxed screens with lettered italic serif headings** (A Read the day, B Find a story, C Ask the assistant), plus a dashed red box for the empty or "no results" state. ReelShelf could draw its search → filter → open note → follow link flow this way, and the empty state is a nice honest touch.
-- **Italic serif display tagline under the heavy sans wordmark.** The sans and serif pairing is the same one ReelShelf already has.
+- **Serif display headlines in sentence case on warm paper** ("Six goals shaped every screen." style). This is the editorial voice to borrow for Unsavely's reading sections in Iowan Old Style.
+- **User flows as rows of small boxed screens with lettered italic serif headings** (A Read the day, B Find a story, C Ask the assistant), plus a dashed red box for the empty or "no results" state. Unsavely could draw its search → filter → open note → follow link flow this way, and the empty state is a nice honest touch.
+- **Italic serif display tagline under the heavy sans wordmark.** The sans and serif pairing is the same one Unsavely already has.
 - Avoid: italic numerals in red (01–06) on goals that are not a sequence, and the cream-plus-red palette, which is close to the cream-and-terracotta cliché.
 
 ### 6. Hedwig: Digital Library for Reading & Listening
 Multiple owners · https://www.behance.net/gallery/256225289/Digital-Library-for-Reading-Listening-Hedwig
-- **Tilted isometric collage of the whole app** (many screens fanned at about 30°) as the cover. One shot tells you "this is a library". The same treatment would work with ReelShelf's library grid, persona page and note view.
+- **Tilted isometric collage of the whole app** (many screens fanned at about 30°) as the cover. One shot tells you "this is a library". The same treatment would work with Unsavely's library grid, persona page and note view.
 - **Logo shown with its construction grid, then clean,** side by side, plus a type specimen of weight cards (Regular / Medium / Bold).
 - **Out-of-home mockup** (a billboard in a field). Overused, but a single "your reels, finally read" billboard in a sky scene would suit the sky palette. This one is optional.
-- **Reading-settings detail shot:** an Aa slider and format chips. ReelShelf's note view could show a tiny "reading comfort" control in the same way.
+- **Reading-settings detail shot:** an Aa slider and format chips. Unsavely's note view could show a tiny "reading comfort" control in the same way.
 - Avoid: book-cover clutter. Our equivalent is reel thumbnails, which we cannot re-host anyway, so use typographic cards instead.
 
 ### 7. Northline Kitchens: Website & Scroll Story
 Vladyslav Molchanov · https://www.behance.net/gallery/259582171/Northline-Kitchens-Website-Scroll-Story
-- **The scroll story is shown as numbered frames.** An empty room becomes finished over four scroll states, each with a one-line caption. This is the best model for documenting and building ReelShelf's reel → note transformation: frame 1 is the raw reel, frame 2 the transcript appears, frame 3 links are detected, frame 4 the finished note shelved. Here the numbers are legitimate because it is a sequence.
+- **The scroll story is shown as numbered frames.** An empty room becomes finished over four scroll states, each with a one-line caption. This is the best model for documenting and building Unsavely's reel → note transformation: frame 1 is the raw reel, frame 2 the transcript appears, frame 3 links are detected, frame 4 the finished note shelved. Here the numbers are legitimate because it is a sequence.
 - **Two-line headline in upright sans, then a lighter italic second line in grey** ("Five styles. / One standard."). It is a variant of the owner's decreasing-contrast stack.
 - **Motion is written as a microcopy caption beside the section** (cards drift as you scroll, hover opens details). Brief the motion in plain words next to each section.
-- **Comparison checklist with two columns** (generic route vs us). Use it for the "ReelShelf vs a hosted app" privacy section.
+- **Comparison checklist with two columns** (generic route vs us). Use it for the "Unsavely vs a hosted app" privacy section.
 
 ### 8. Microsoft Loop: Launch UX Film
 NotReal with Microsoft · https://www.behance.net/gallery/132834919/Microsoft-Loop-Launch-UX-Film
@@ -76,22 +76,22 @@ Multiple owners · https://www.behance.net/gallery/250116953/Suno-Brand-Product-
 ### 10. premotio: Naming, Identity, Motion & Website
 Multiple owners · https://www.behance.net/gallery/259576887/premotio-Naming-Identity-Motion-Website
 - **A radial fan or carousel of many posters rotating around an axis.** This is the strongest visual for "hundreds of saved reels": a ring of 9:16 reel frames slowly turning, which the hero loop video could use.
-- **Motion specified like engineering:** five frames on a 0–5 s timeline, one turn in five seconds, eased in and out, and the last frame equals the first (a seamless loop). Write ReelShelf's motion principles at this precision.
+- **Motion specified like engineering:** five frames on a 0–5 s timeline, one turn in five seconds, eased in and out, and the last frame equals the first (a seamless loop). Write Unsavely's motion principles at this precision.
 - **Laptop on a clear acrylic chair; site with scattered cards and a split headline.** The device staging is a prop, not a plain mockup.
 - **Logo as a loop** on posters in real places (wall, metro).
 
 ### 11. Duonote: AI-Powered Note Taking App
 Multiple owners · https://www.behance.net/gallery/258895965/AI-Powered-Note-Taking-App-UIUX
-- **A huge textured wordmark behind a phone,** with the phone overlapping the word. That gives you depth with only two layers. Variant for ReelShelf: a giant pale "ReelShelf" or "44 notes." behind the hero phone.
-- **The AI highlight inside the phone:** selected text in a soft tint with an inline AI chip. Show ReelShelf's "link detected" moment this way, with the phrase highlighted in yellow #F5C84C and a chip linking out to Amazon or YouTube.
-- **Brand personality as three adjectives** (intelligent but friendly / calm / slightly playful). Do the same for ReelShelf.
+- **A huge textured wordmark behind a phone,** with the phone overlapping the word. That gives you depth with only two layers. Variant for Unsavely: a giant pale "Unsavely" or "44 notes." behind the hero phone.
+- **The AI highlight inside the phone:** selected text in a soft tint with an inline AI chip. Show Unsavely's "link detected" moment this way, with the phrase highlighted in yellow #F5C84C and a chip linking out to Amazon or YouTube.
+- **Brand personality as three adjectives** (intelligent but friendly / calm / slightly playful). Do the same for Unsavely.
 - Avoid: the orange-on-cream palette and the "Client Request / 02 + arrow circle" chrome.
 
 ### 12. Tuft: Meet the AI Team That Never Clocks Out
 Rana (single owner) · https://www.behance.net/gallery/256599627/Tuft-Meet-the-AI-Team-That-Never-Clocks-Out
-- **Floating status pills next to a hero subject,** each a tiny icon tile plus a past-tense result ("Inbox sorted", "Meeting moved"). For ReelShelf this becomes "Book found → Amazon", "Code copied: SAVE15", "Meme skipped" around the phone.
+- **Floating status pills next to a hero subject,** each a tiny icon tile plus a past-tense result ("Inbox sorted", "Meeting moved"). For Unsavely this becomes "Book found → Amazon", "Code copied: SAVE15", "Meme skipped" around the phone.
 - **A giant ghosted letterform behind the subject** (a pale "PD" in a peach gradient) gives depth on a light background without shadows.
-- Avoid: mascots. ReelShelf's character is typographic.
+- Avoid: mascots. Unsavely's character is typographic.
 
 ### 13. RULED: Robotics Website, UI/UX, 3D & Motion
 Andrii Chervenshchuk · https://www.behance.net/gallery/255864543/RULED-Robotics-Website-Design-UIUX-3D-Motion
@@ -117,13 +117,13 @@ Andrii Chervenshchuk · https://www.behance.net/gallery/255864543/RULED-Robotics
 
 ---
 
-## 3. Proposed ReelShelf design system
+## 3. Proposed Unsavely design system
 
 ### 3.1 Brand idea
-**"A calm shelf for a loud feed."** Reels are fast, vertical and noisy. ReelShelf is slow, horizontal, quiet and legible. The visual system plays that tension: tall 9:16 reel frames (blurred, moving) resolve into wide, still, typographic note cards on a sky-blue shelf.
+**"A calm shelf for a loud feed."** Reels are fast, vertical and noisy. Unsavely is slow, horizontal, quiet and legible. The visual system plays that tension: tall 9:16 reel frames (blurred, moving) resolve into wide, still, typographic note cards on a sky-blue shelf.
 Personality, in three phrases: *clear-headed · quietly clever · on your side (private)*.
 
-**Wordmark.** "ReelShelf" in SF Pro Display Semibold, tracking −2%, with the two capital letters aligned to one baseline shelf line: a 2 px cobalt rule that runs under "Shelf" only, extending 0.2 em past the f. The rule is the brand's "shelf".
+**Wordmark.** "Unsavely" in SF Pro Display Semibold, tracking −2%, with the two capital letters aligned to one baseline shelf line: a 2 px cobalt rule that runs under "Shelf" only, extending 0.2 em past the f. The rule is the brand's "shelf".
 **Symbol / app icon.** A rounded-square tile (iOS superellipse) in cobalt #2B5BE6. Inside are three horizontal white bars of decreasing opacity (100 / 60 / 30%) stacked like notes on a shelf. The top bar has a small yellow #F5C84C tab at its left end, a "bookmark/signal". At 16 px it reads as three lines, which reflects the decreasing-contrast headline. Show it flat, on a home screen (9:41 status bar, Kern/Suno style), and with its construction grid.
 **Motion signature (logo).** The bars slide in from the right in sequence (stagger 60 ms), the yellow tab drops last with a small settle (overshoot 4%), and the whole sequence takes 600 ms.
 
@@ -198,23 +198,23 @@ Everything else on the page gets the reveal rule only.
 
 **0. Nav** (sticky, glass after 40 px of scroll)
 ```
-[≡ ReelShelf]          How it works  What you get  Privacy  Install      [Get ReelShelf — free]
+[≡ Unsavely]          How it works  What you get  Privacy  Install      [Get Unsavely — free]
 ```
 There is only one filled cobalt button on the whole page header. On mobile, the nav collapses to the wordmark plus a button.
 
 **1. Hero (the orchestrated moment starts here)**
 ```
 ┌───────────────────────────────────────────────────────────────┐
-│  sky ramp bg · pale giant "ReelShelf" wordmark behind (6% ink)│
+│  sky ramp bg · pale giant "Unsavely" wordmark behind (6% ink)│
 │                                                               │
 │  Hundreds of saved reels.           ┌──────────┐  ◌ Book→Amazon│
 │  Never opened again.     (55%)      │  PHONE   │               │
 │  Until now.              (30%)      │  reel ▶  │  ◌ Code SAVE15│
 │                                     │  → note  │               │
-│  Serif lede: ReelShelf reads your   │  tabs    │  ◌ Meme skipped│
+│  Serif lede: Unsavely reads your   │  tabs    │  ◌ Meme skipped│
 │  saved reels and turns each into    └──────────┘               │
 │  a short note with the real links.                            │
-│  [Get ReelShelf — free]  See a note ↓   (text link)           │
+│  [Get Unsavely — free]  See a note ↓   (text link)           │
 │  ───────────────────────────────────────────────────────────  │
 │  Runs on your Mac · Reads speech, text & slides · Stays on    │
 │  your disk · Free           (arca-style meta strip)           │
@@ -234,7 +234,7 @@ Media: **Video 1, hero loop** (an 8 s seamless loop on the phone screen: vertica
 │    11 reopened" if real, else omit numbers)        │
 │                                                    │
 │  Gemini image: person on sofa scrolling, a frosted │
-│  ReelShelf note card composited (arca pattern)     │
+│  Unsavely note card composited (arca pattern)     │
 └────────────────────────────────────────────────────┘
 ```
 Media: **Gemini image A** (lifestyle and sky light, person with phone, space left for the glass card).
@@ -279,7 +279,7 @@ A horizontal shelf (a scroll-snap rail on mobile, a staggered masonry of three c
 This is a typographic list, not cards with icons. Hover or tap swaps the phone screenshot on the right to that persona's home page (the existing persona/home feature).
 
 **7. Privacy: "Your reels never leave your desk."**
-A full-bleed **Gemini image B** (a calm sky through a round window or skylight, Suno style) with one centred statement, then a Northline-style two-column comparison: *a typical hosted app* (copies media, account required, data sold or used for training?) against *ReelShelf* (runs locally, nothing re-hosted, your disk, you can delete everything). Use a lock glyph only once.
+A full-bleed **Gemini image B** (a calm sky through a round window or skylight, Suno style) with one centred statement, then a Northline-style two-column comparison: *a typical hosted app* (copies media, account required, data sold or used for training?) against *Unsavely* (runs locally, nothing re-hosted, your disk, you can delete everything). Use a lock glyph only once.
 
 **8. Multiple accounts**
 A small section. Three overlapping glass account chips (@work, @personal, @shop) merge into one library count. It is animated with the reveal rule only.
@@ -313,7 +313,7 @@ A bento of tiles: logo with construction grid, then clean; app icon flat, then o
 |---|---|---|
 | Image A | Problem section | A person relaxed on a sofa in daylight scrolling a phone, sky-blue and white palette, soft window light, empty space to the right for a glass card |
 | Image B | Privacy section | A calm sky through a round skylight or window, pale blue (#D6E5F5 range), no text |
-| Image C (optional) | Who it's for / OG image | A desk flat lay with a laptop and phone both showing ReelShelf, sky-toned |
+| Image C (optional) | Who it's for / OG image | A desk flat lay with a laptop and phone both showing Unsavely, sky-toned |
 | Video 1 | Hero phone screen | An 8 s seamless loop: blurred 9:16 reel frames orbiting in a ring (premotio), slowing and settling into a stack. Last frame = first frame |
 | Video 2 | Hero step 2 / How it works | 5–6 s: one reel frame folds and flattens into a white note card, lines of text resolve, and a yellow highlight sweeps a phrase |
 | Video 3 | Section transition before Install | 6 s: an abstract tunnel of soft sky-blue rounded card edges moving forward, glass, no text, loopable |

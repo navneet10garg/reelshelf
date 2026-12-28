@@ -1,5 +1,5 @@
 'use strict';
-// ReelShelf home: the personal page a connected owner lands on. Loaded before app.js and uses its helpers
+// Unsavely home: the personal page a connected owner lands on. Loaded before app.js and uses its helpers
 // (esc, entries, state, opened, ...) at call time. Everything here is computed on this machine; the
 // persona card text comes from /api/profile, which filters sensitive topics before and after the AI.
 
@@ -166,11 +166,11 @@ function viewHome(list) {
   ${tasteView()}
 
   <section class="home-actions"><div class="sechead"><h2>Keep your shelf growing</h2></div><div class="action-grid">
-    <button type="button" class="action" data-sync><b>Check for new saves</b><span>Look at your newest saved posts on Instagram now.</span></button>
+    <button type="button" class="action" data-sync><b>Check for new saves</b><span>Look at your newest saves on ${siteName()} now.</span></button>
     <button type="button" class="action" data-more><b>Read older saves</b><span>Go further back in your saved list, as many as you like.</span></button>
     <button type="button" class="action" data-topics><b>Change your topics</b><span>${esc((state.settings?.interests || []).join(', ') || 'Keeping anything useful')}</span></button>
     <button type="button" class="action" data-digest><b>Morning digest</b><span>New notes on Slack or email, every morning.</span></button>
-    <button type="button" class="action" data-goto="about"><b>How ReelShelf works</b><span>The tour, the privacy promise and the install command.</span></button>
+    <button type="button" class="action" data-goto="about"><b>How Unsavely works</b><span>The tour, the privacy promise and the install command.</span></button>
   </div></section>
   </div>`;
 }
@@ -233,7 +233,7 @@ async function sharePersona() {
     g.fillStyle = '#8392A9'; g.font = '600 28px -apple-system,Helvetica,Arial'; g.fillText(pr.q, 110, y + 40);
     g.fillStyle = '#fff'; g.font = '600 40px -apple-system,Helvetica,Arial'; wrap(pr.a, 110, y + 100, 860, 48); y += 220;
   }
-  g.fillStyle = '#F5C84C'; g.font = '700 32px -apple-system,Helvetica,Arial'; g.fillText('ReelShelf', 80, H - 70);
+  g.fillStyle = '#F5C84C'; g.font = '700 32px -apple-system,Helvetica,Arial'; g.fillText('Unsavely', 80, H - 70);
   g.fillStyle = '#8392A9'; g.font = '500 28px -apple-system,Helvetica,Arial'; g.fillText('what my saved posts say about me', 260, H - 70);
   c.toBlob(bl => { const u = URL.createObjectURL(bl), l = document.createElement('a'); l.href = u; l.download = `reelshelf-${p.user || 'me'}.png`; l.click(); setTimeout(() => URL.revokeObjectURL(u), 4000); toast('Image saved to your Downloads'); });
 }

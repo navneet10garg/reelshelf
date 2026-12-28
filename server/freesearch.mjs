@@ -3,7 +3,7 @@
 // bot check (it often does for scripts; we respect that and leave it alone for an hour). Requests are sequential across the whole app, about 1.5 s apart, so a
 // busy queue never hammers either service. Only the resource name leaves the machine, never post content.
 
-const UA = 'ReelShelf/0.1 (self-hosted link lookup)';
+const UA = 'Unsavely/0.1 (self-hosted link lookup)';
 const GAP_MS = 1500;
 const MAX_PER_ENTRY = 8;
 

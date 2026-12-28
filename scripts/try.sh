@@ -1,5 +1,5 @@
 #!/bin/sh
-# Two fixed addresses for trying ReelShelf without touching your real library (port 4747).
+# Two fixed addresses for trying Unsavely without touching your real library (port 4747).
 #   sh scripts/try.sh first    http://127.0.0.1:4861  a brand-new install: empty library, wiped on every start
 #   sh scripts/try.sh active   http://127.0.0.1:4862  an active user: keeps its library in .try/active between runs
 #   sh scripts/try.sh demo     http://127.0.0.1:4863  the example library: made-up notes, read-only, rebuilt on every start
@@ -13,7 +13,7 @@ run() { # name port
   if [ -f ".try/$1.pid" ] && kill -0 "$(cat ".try/$1.pid")" 2>/dev/null; then kill "$(cat ".try/$1.pid")"; sleep 1; fi
   DEMO="${DEMO:-}" DATA_DIR="$ROOT/.try/$1" PORT="$2" HOST=127.0.0.1 nohup node --env-file-if-exists=.env server/index.mjs > ".try/$1.log" 2>&1 &
   echo $! > ".try/$1.pid"
-  echo "ReelShelf ($1) at http://127.0.0.1:$2  (log: .try/$1.log)"
+  echo "Unsavely ($1) at http://127.0.0.1:$2  (log: .try/$1.log)"
 }
 case "$1" in
   first) rm -rf .try/first; mkdir -p .try/first; run first 4861 ;;

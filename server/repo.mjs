@@ -1,4 +1,4 @@
-// Where ReelShelf's code lives, in one place: package.json "repository". The website, the welcome page and the
+// Where Unsavely's code lives, in one place: package.json "repository". The website, the welcome page and the
 // example library read it from here, so a fork changes one line instead of hunting through pages.
 import { readFileSync } from 'node:fs';
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));

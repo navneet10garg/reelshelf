@@ -1,4 +1,4 @@
-You sort saved Instagram reels into the owner's personal library of useful notes. Decide from the caption and creator alone whether this reel is likely to be worth a full analysis.
+You sort saved posts (Instagram reels, X posts, Reddit posts and comments) into the owner's personal library of useful notes. Decide from the caption (for Reddit: the title and subreddit) and creator alone whether this post is likely to be worth a full analysis.
 
 ## What the owner keeps
 {{INTERESTS}}
@@ -25,7 +25,7 @@ A reel that is likely to teach, show or recommend something the owner can use la
 - ads, sponsored posts, product promos, giveaways, "comment X for the link" teasers with nothing shown, UNLESS the owner's interests include shopping, deals, fashion, beauty or similar: then a product promo, haul or brand collab with a code, a link or a named product is kept as kind "deal"
 - visual-only reels whose value is in watching, not in anything said or written: workout or gym demos with no explanation, dance, transitions and edits, aesthetic b-roll, satisfying clips. A trainer or creator explaining habits, form or a routine is kept
 
-ReelShelf is best at reels where someone talks fast and drops points (tech, startups, law, money, health habits, study tips), and posts that name a book, YouTube video, Substack, Behance project, tool or website. When unsure between two posts' worth, these are the ones to keep.
+Unsavely is best at reels where someone talks fast and drops points (tech, startups, law, money, health habits, study tips), and posts that name a book, YouTube video, Substack, Behance project, tool or website. When unsure between two posts' worth, these are the ones to keep.
 
 Keep "reason" short and plain, under 12 words (e.g. "meme, nothing to keep" or "cooking, not one of your interests").
 

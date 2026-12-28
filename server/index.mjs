@@ -1,4 +1,4 @@
-// ReelShelf server: web UI, JSON API, live progress (SSE) and the background worker.
+// Unsavely server: web UI, JSON API, live progress (SSE) and the background worker.
 // No dependencies beyond Node.js 22.13+. Binds to 127.0.0.1 unless HOST is set.
 import { createServer } from 'node:http';
 import { createReadStream, existsSync, statSync, rmSync, readFileSync } from 'node:fs';
@@ -14,6 +14,7 @@ import { normalizeInterests } from './interests.mjs';
 import { previewTopics } from './preview.mjs';
 import { fillSite, REPO } from './repo.mjs';
 import * as instagram from './instagram.mjs';
+import * as xsrc from './x.mjs';
 import { runDigest } from './digest-run.mjs';
 import { channels } from './deliver.mjs';
 import { localDate } from './digest.mjs';
@@ -29,7 +30,7 @@ function overview() {
   const byAcct = store.countsByAccount();
   const list = accounts.all().map(a => {
     const rows = store.list(a.id), t = taste(rows), saved = getState(`persona:${a.id}`);
-    return { id: a.id, handle: a.handle, fullName: a.full_name || '', status: a.status, browser: a.browser, profile: a.profile || null,
+    return { id: a.id, platform: a.platform, sources: a.sources || null, handle: a.handle, fullName: a.full_name || '', status: a.status, browser: a.browser, profile: a.profile || null,
       verified: !!a.ig_id, lastSyncAt: a.last_sync_at, createdAt: a.created_at, counts: byAcct[a.id] || store.counts(a.id),
       sync: instagram.syncState(a.id), interests: accounts.interestsOf(a.id), persona: (saved?.enabled ? saved : fallbackPersona(t)).title || '',
       taste: { notes: t.notes, kinds: t.kinds.slice(0, 6), creators: t.creators.slice(0, 5), fields: t.fields.slice(0, 5), links: t.links },
@@ -46,7 +47,8 @@ function overview() {
   };
 }
 const browserSpec = b => {
-  const spec = { handle: String(b.handle ?? b.instagramUser ?? '').trim().replace(/^@/, ''), browser: String(b.browser ?? b.cookiesFromBrowser ?? 'chrome'), profile: b.profile ? String(b.profile) : null };
+  const spec = { platform: accounts.PLATFORMS.includes(b.platform) ? b.platform : 'instagram', handle: String(b.handle ?? b.instagramUser ?? '').trim().replace(/^@/, '').replace(/^\/?u\//, ''),
+    browser: String(b.browser ?? b.cookiesFromBrowser ?? 'chrome'), profile: b.profile ? String(b.profile) : null };
   if (!publicSettings().browsers.includes(spec.browser)) throw Object.assign(new Error('Pick a browser from the list.'), { code: 400 });
   if (spec.profile && !accounts.PROFILE_DIR.test(spec.profile)) throw Object.assign(new Error('That browser profile name looks wrong.'), { code: 400 });
   spec.profileName = spec.profile && accounts.browserProfiles(spec.browser).find(p => p.dir === spec.profile)?.name;
@@ -186,7 +188,7 @@ async function api(req, res, url) {
   const parts = url.pathname.split('/').filter(Boolean); // ['api', ...]
   // The example library is for looking around: nothing in it may reach Instagram, an AI or the settings file.
   if (config.demo && req.method !== 'GET' && !(parts[1] === 'reels' && parts[3] === 'open'))
-    return send(res, 403, { error: 'This is the example library, so it can\'t read new saves. Install ReelShelf to build your own.' });
+    return send(res, 403, { error: 'This is the example library, so it can\'t read new saves. Install Unsavely to build your own.' });
   const method = req.method;
   if (method !== 'GET' && method !== 'HEAD' && !sameOrigin(req)) return send(res, 403, { error: 'cross-origin request blocked' });
 
@@ -293,6 +295,14 @@ async function api(req, res, url) {
       return send(res, 200, await instagram.sync(id, { mode, limit: body.limit, codes: body.codes }));
     }
   }
+  // X: which Lists to read besides bookmarks.
+  if (parts[1] === 'x' && parts[2] === 'sources' && method === 'POST') {
+    const a = cur();
+    if (!a || a.platform !== 'x') return send(res, 400, { error: 'Open an X library first.' });
+    accounts.update(a.id, { sources: xsrc.normalizeSources((await readJson(req)).sources) });
+    events.emit('accounts', overview());
+    return send(res, 200, { ok: true, accounts: overview() });
+  }
   if (parts[1] === 'saved' && method === 'GET') {
     const a = cur();
     return send(res, 200, { account: a?.id ?? null, posts: a ? instagram.catalog(a.id) : [], sync: instagram.syncState() });
@@ -308,7 +318,7 @@ async function api(req, res, url) {
       if (!c.ok) return send(res, 400, { error: c.error });
       const before = cur();
       let a = c.existing ? accounts.update(c.existing, { browser: spec.browser, profile: spec.profile, ig_id: c.igId, full_name: c.fullName })
-        : accounts.create({ handle: c.handle, igId: c.igId, fullName: c.fullName, browser: spec.browser, profile: spec.profile });
+        : accounts.create({ platform: spec.platform, handle: c.handle, igId: c.igId, fullName: c.fullName, browser: spec.browser, profile: spec.profile });
       // A new account starts from scratch: its own topics (chosen in the next step), its own library.
       if (!c.existing) accounts.setInterests(a.id, accounts.all().length === 1 ? config.interests || [] : []);
       // What happens to the account that was open: kept as a draft, kept running, or cleared from this computer.
@@ -357,14 +367,14 @@ async function api(req, res, url) {
 const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://x');
-    if (!hostOk(req.headers.host)) return send(res, 421, 'ReelShelf only answers on 127.0.0.1 or localhost. To use another name, add it to ALLOWED_HOSTS.');
+    if (!hostOk(req.headers.host)) return send(res, 421, 'Unsavely only answers on 127.0.0.1 or localhost. To use another name, add it to ALLOWED_HOSTS.');
     if (url.pathname === '/login') {
       if (!tokenOk(url.searchParams.get('token') || '')) return send(res, 401, 'Wrong or missing token. Open /login?token=YOUR_ACCESS_TOKEN');
       return send(res, 302, '', { location: '/', 'set-cookie': `rs_token=${encodeURIComponent(config.accessToken)}; HttpOnly; SameSite=Lax; Path=/; Max-Age=31536000` });
     }
     if (!authed(req)) {
       if (/^\/(api|media|thumbs)\//.test(url.pathname)) return send(res, 401, { error: 'login required' });
-      return send(res, 401, 'This ReelShelf is private. Open /login?token=YOUR_ACCESS_TOKEN once on this device.');
+      return send(res, 401, 'This Unsavely is private. Open /login?token=YOUR_ACCESS_TOKEN once on this device.');
     }
     if (url.pathname.startsWith('/api/')) return await api(req, res, url);
     if (url.pathname.startsWith('/thumbs/')) {
@@ -399,7 +409,7 @@ const server = createServer(async (req, res) => {
 
 server.listen(config.port, config.host, () => {
   const shown = config.host === '0.0.0.0' || config.host === '::' ? 'localhost' : config.host;
-  console.log(`ReelShelf running at http://${shown.includes(':') ? `[${shown}]` : shown}:${config.port}`);
+  console.log(`Unsavely running at http://${shown.includes(':') ? `[${shown}]` : shown}:${config.port}`);
   console.log(config.demo ? 'Example library (read-only)' : config.llm === 'local' ? `Notes by the free local model (${config.localModel}) in Ollama` : config.llm === 'api' ? `Notes by ${config.apiModel || 'another model'} at ${config.apiBaseUrl || '(not set)'}` : `Notes by Claude (${config.entryModel}) through the local Claude Code CLI`);
   start();
   instagram.startAutoSync();

@@ -67,7 +67,7 @@ const mdText = s => String(s).replace(/([\\`*_[\]<>|])/g, '\\$1');
 const mdLink = (label, url) => `[${mdText(label)}](${url.replace(/[()\s]/g, c => encodeURIComponent(c))})`;
 
 function toMarkdown(d) {
-  const out = [`# ReelShelf digest, ${d.day}`, '', `${summary(d)}.`, ''];
+  const out = [`# Unsavely digest, ${d.day}`, '', `${summary(d)}.`, ''];
   for (const [kind, xs] of groups(d.items)) {
     out.push(`## ${KIND_LABEL[kind]}`, '');
     for (const it of xs) {
@@ -105,7 +105,7 @@ function toHtml(d) {
     : '<p>No links in these reels.</p>');
   return `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ReelShelf digest, ${h(d.day)}</title>
+<title>Unsavely digest, ${h(d.day)}</title>
 <style>
 body{font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;max-width:46rem;margin:2rem auto;padding:0 1rem;color:#1d1d1f;background:#fff}
 h1{font-size:1.6rem;margin-bottom:.2rem}h2{font-size:1.1rem;text-transform:uppercase;letter-spacing:.06em;color:#6e6e73;margin-top:2.2rem;border-bottom:1px solid #e5e5ea;padding-bottom:.3rem}
@@ -113,7 +113,7 @@ h3{font-size:1.05rem;margin:0 0 .3rem}article{margin:1.2rem 0}p{margin:.2rem 0}.
 ul{margin:.4rem 0;padding-left:1.2rem}li{margin:.15rem 0}li span{color:#6e6e73;font-size:.9rem}a{color:#0a63c9}
 @media (prefers-color-scheme:dark){body{background:#111;color:#eee}h2{border-color:#333}a{color:#6cb2ff}}
 </style></head><body>
-<h1>ReelShelf digest, ${h(d.day)}</h1><p class="meta">${h(summary(d))}</p>
+<h1>Unsavely digest, ${h(d.day)}</h1><p class="meta">${h(summary(d))}</p>
 ${body.join('\n')}
 </body></html>
 `;
@@ -145,7 +145,7 @@ const slackText = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').re
 const slackLink = (label, url) => `<${url.replace(/[<>|]/g, c => encodeURIComponent(c))}|${slackText(label).replace(/\|/g, '¦')}>`;
 
 function toSlack(d) {
-  const blocks = [`*ReelShelf digest, ${d.day}* · ${summary(d)}`];
+  const blocks = [`*Unsavely digest, ${d.day}* · ${summary(d)}`];
   for (const it of d.items) {
     const lines = [`*${slackLink(it.title, it.url)}*${it.handle ? ` · @${slackText(it.handle)}` : ''}`];
     if (it.note) lines.push(slackText(it.note));
@@ -157,7 +157,7 @@ function toSlack(d) {
 
 // WhatsApp shows bare URLs as links; keep each reel to a few short lines.
 function toWhatsApp(d) {
-  const blocks = [`*ReelShelf digest, ${d.day}*\n${summary(d)}`];
+  const blocks = [`*Unsavely digest, ${d.day}*\n${summary(d)}`];
   d.items.forEach((it, i) => {
     const lines = [`*${i + 1}. ${it.title}*${it.handle ? ` (@${it.handle})` : ''}`];
     if (it.note) lines.push(it.note);

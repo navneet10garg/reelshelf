@@ -185,8 +185,8 @@ async function localEntry({ schema, cwd, web, timeoutMs, interests }) {
   const prompt = fillPrompt(readFileSync(join(ROOT, 'prompts', 'entry-local.md'), 'utf8'), {
     INTERESTS: interestsBlock(interests),
     CREATOR: `${info.creator || ''} (@${info.handle || ''})`,
-    MEDIA: info.images ? 'photo or carousel post (slides)' : 'video reel',
-    CAPTION: clip(info.caption || '(no caption)', 3000),
+    MEDIA: info.text ? (info.platform === 'reddit' ? 'Reddit post or comment (text)' : 'X post (text)') : info.images ? 'photo or carousel post (slides)' : 'video reel',
+    CAPTION: clip(info.caption || '(no caption)', info.text ? 12000 : 3000),
     TRANSCRIPT: clip(transcript || '(none)', 9000),
     OCR: clip(ocrForPrompt(ocr) || '(none)', 7000),
     PALETTE: palette.join(', ') || '(none)',

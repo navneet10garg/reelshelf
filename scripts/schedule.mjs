@@ -89,7 +89,7 @@ function install() {
 }
 
 function uninstall() {
-  if (!mac) { console.log(`Remove the ReelShelf lines (scripts/process.mjs, scripts/digest.mjs) with \`crontab -e\`.`); return; }
+  if (!mac) { console.log(`Remove the Unsavely lines (scripts/process.mjs, scripts/digest.mjs) with \`crontab -e\`.`); return; }
   for (const label of [`${LABEL}.process`, `${LABEL}.digest`]) {
     const file = join(agentsDir, `${label}.plist`);
     if (dryRun) { console.log(`would unload ${label} and delete ${file}`); continue; }

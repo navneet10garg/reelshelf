@@ -1,4 +1,4 @@
-/* ReelShelf. Light, airy sky with one cobalt voice and a yellow signal. Design notes: docs/design-inspiration.md */
+/* Unsavely. Light, airy sky with one cobalt voice and a yellow signal. Design notes: docs/design-inspiration.md */
 :root{
   --sky1:#EEF4FB; --sky2:#D6E5F5; --sky3:#B9D0EC;
   --bg:var(--sky1); --surface:#FFFFFF; --surface2:#F4F7FB; --glass:rgba(255,255,255,.62);
@@ -1006,3 +1006,12 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .demobar{display:flex;align-items:center;gap:12px;justify-content:center;flex-wrap:wrap;padding:9px 18px;background:color-mix(in srgb,var(--signal) 22%,var(--surface));border-bottom:1px solid color-mix(in srgb,var(--signal) 45%,transparent);font-size:14px}
 .demobar b{font:600 14px var(--display)}.demobar span{color:var(--text2)}
 .pv-cols>div{min-width:0}.pv-cols li span{display:block}
+/* Where your saves are: Instagram, X or Reddit */
+.plat-pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 18px}
+@media (max-width:640px){.plat-pick{grid-template-columns:1fr}}
+.plat-sub{font:600 17px var(--text,inherit);margin:4px 0 6px}
+details.explain summary{cursor:pointer}
+details.explain[open] summary{margin-bottom:8px}
+.form-grid input[type=file]{padding:10px;border:1px dashed var(--rule,#9aa);border-radius:12px;width:100%}
+textarea{width:100%;font:inherit;border-radius:12px;padding:10px}
+.pbadge{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;background:color-mix(in srgb,currentColor 12%,transparent);margin-left:6px;vertical-align:middle}

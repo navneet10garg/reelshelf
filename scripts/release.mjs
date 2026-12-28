@@ -18,7 +18,8 @@ if (spawnSync('gh', ['release', 'view', tag, '-R', slug], { stdio: 'ignore' }).s
 
 mkdirSync('dist', { recursive: true });
 run('git', ['archive', '--format=tar.gz', '--prefix=reelshelf/', '-o', 'dist/reelshelf.tar.gz', 'HEAD']);
-writeFileSync('dist/notes.md', `ReelShelf ${version}.\n\nInstall on a Mac:\n\n\`\`\`\ncurl -fsSL ${REPO.replace('https://github.com/', 'https://raw.githubusercontent.com/')}/main/scripts/install.sh | sh\n\`\`\`\n\nWebsite: ${SITE_URL}\n`);
-run('git', ['tag', '-a', tag, '-m', `ReelShelf ${version}`]);
-run('git', ['push', 'origin', tag]);
-console.log(run('gh', ['release', 'create', tag, 'dist/reelshelf.tar.gz', '-R', slug, '--title', `ReelShelf ${version}`, '--notes-file', 'dist/notes.md']));
+writeFileSync('dist/notes.md', `Unsavely ${version}.\n\nInstall on a Mac:\n\n\`\`\`\ncurl -fsSL ${REPO.replace('https://github.com/', 'https://raw.githubusercontent.com/')}/main/scripts/install.sh | sh\n\`\`\`\n\nWebsite: ${SITE_URL}\n`);
+// GitHub creates the tag on this exact commit, so no git credentials are needed here (only the GitHub CLI login).
+const head = run('git', ['rev-parse', 'HEAD']);
+console.log(run('gh', ['release', 'create', tag, 'dist/reelshelf.tar.gz', '-R', slug, '--target', head, '--title', `Unsavely ${version}`, '--notes-file', 'dist/notes.md']));
+run('git', ['fetch', 'origin', 'tag', tag]);

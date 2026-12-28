@@ -1,5 +1,5 @@
 #!/bin/sh
-# ReelShelf one-line installer for macOS.
+# Unsavely one-line installer for macOS.
 #   curl -fsSL https://raw.githubusercontent.com/navneet10garg/reelshelf/main/scripts/install.sh | sh
 # Free mode (no AI subscription):
 #   curl -fsSL https://raw.githubusercontent.com/navneet10garg/reelshelf/main/scripts/install.sh | sh -s -- --free
@@ -23,7 +23,7 @@ if ! have brew; then
   echo
   echo '  /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"'
   echo
-  echo "When it finishes, run the ReelShelf install line again."
+  echo "When it finishes, run the Unsavely install line again."
   exit 1
 fi
 
@@ -31,7 +31,7 @@ say "Installing Node.js and Git if needed"
 have node || brew install node
 have git || brew install git
 
-say "Getting ReelShelf into $DIR"
+say "Getting Unsavely into $DIR"
 # A git copy updates with git. Otherwise use the latest release file (its downloads are counted on GitHub);
 # unpacking over an existing copy updates the code and keeps your library (data/, media/).
 TARBALL="${REPO%.git}/releases/latest/download/reelshelf.tar.gz"
@@ -51,18 +51,18 @@ cd "$DIR"
 
 # Without Claude Code there is only one way to run: free mode.
 if [ -z "$FREE" ] && ! have claude; then
-  echo "Claude Code is not installed, so ReelShelf will use free models on this Mac."
+  echo "Claude Code is not installed, so Unsavely will use free models on this Mac."
   FREE="--free"
 fi
 
-say "Installing the tools ReelShelf uses (this takes a while the first time)"
+say "Installing the tools Unsavely uses (this takes a while the first time)"
 sh scripts/setup.sh $FREE
 
-say "Adding a ReelShelf launcher to your Desktop"
-LAUNCHER="$HOME/Desktop/ReelShelf.command"
+say "Adding a Unsavely launcher to your Desktop"
+LAUNCHER="$HOME/Desktop/Unsavely.command"
 cat > "$LAUNCHER" <<EOF
 #!/bin/sh
-# Double-click to start ReelShelf. Close this window to stop it.
+# Double-click to start Unsavely. Close this window to stop it.
 cd "$DIR"
 (sleep 2; open "http://127.0.0.1:$PORT") &
 PORT=$PORT npm start
@@ -70,7 +70,7 @@ EOF
 chmod +x "$LAUNCHER"
 
 say "Done"
-echo "Double-click ReelShelf on your Desktop whenever you want to use it."
+echo "Double-click Unsavely on your Desktop whenever you want to use it."
 echo "Starting it now…"
 (sleep 2; open "http://127.0.0.1:$PORT") &
 PORT=$PORT exec npm start

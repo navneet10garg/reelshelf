@@ -12,6 +12,7 @@ import * as accounts from './accounts.mjs';
 import { adReason, nothingToRead, shopLinks } from './fit.mjs';
 import { fillDealLinks, promoCodes, saysLinkInBio } from './creatorlinks.mjs';
 import { isoDate } from './text.mjs';
+import * as reddit from './reddit.mjs';
 import { KINDS, interestsBlock, fillPrompt } from './interests.mjs';
 
 export class SkipError extends Error {}
@@ -47,6 +48,9 @@ export async function download(reel) {
   const dir = workDir(reel.id);
   mkdirSync(dir, { recursive: true, mode: 0o700 });
   const known = store.get(reel.id)?.media;
+  const platform = accounts.platformOf(reel.account && accounts.get(reel.account));
+  // Posts that are mostly words (Reddit, and X posts with no media) skip the video steps: their text is the post.
+  if (!existsSync(join(dir, 'info.json')) && (platform === 'reddit' || (platform === 'x' && known === 'text'))) return downloadText(reel, dir, platform);
   if (!existsSync(join(dir, 'info.json')) && known === 'images') return downloadImages(reel, dir);
   if (!existsSync(join(dir, 'info.json')) && !known && /\/p\//.test(reel.url)) {
     // A /p/ link can be a photo, a carousel or a single video: look before downloading.
@@ -92,13 +96,23 @@ const galleryError = e => {
   if (/NotFoundError|404|not available/i.test(e.message)) return new SkipError('post is unavailable (deleted or private)');
   return e;
 };
+// X and Reddit text posts: post.txt holds the words (for Reddit: title, subreddit, body and outbound link), taken
+// from the listing. A post with no words at all keeps its link only, and analyze writes a link note without the AI.
+async function downloadText(reel, dir, platform) {
+  const r = store.get(reel.id) || reel;
+  const text = platform === 'reddit' ? reddit.content(r) : r.caption || '';
+  const linkOnly = !text || !text.trim();
+  writeFileSync(join(dir, 'post.txt'), linkOnly ? r.caption || '' : text);
+  writeFileSync(join(dir, 'info.json'), JSON.stringify({ caption: linkOnly ? r.caption || '' : text, creator: r.creator || '', handle: r.handle || '',
+    duration: null, upload_date: r.upload_date || null, platform, text: true, linkOnly }, null, 1));
+}
 async function galleryItems(reel) {
   try {
     const out = JSON.parse(await run(config.gallerydl, [...cookieArgs(reel), '-j', reel.url]));
     // gallery-dl reports extraction errors as [-1, {error, message}] entries, with exit code 0.
     const err = out.find(i => i[0] === -1);
     if (err) throw new Error(`gallery-dl ${err[1].error}: ${err[1].message}`);
-    return out.map(i => i[i.length - 1]).filter(m => m && typeof m === 'object' && 'post_shortcode' in m);
+    return out.map(i => i[i.length - 1]).filter(m => m && typeof m === 'object' && ('post_shortcode' in m || 'tweet_id' in m));
   } catch (e) { throw galleryError(e); }
 }
 async function downloadImages(reel, dir, items) {
@@ -108,8 +122,10 @@ async function downloadImages(reel, dir, items) {
   try {
     await run(config.gallerydl, [...cookieArgs(reel), '--range', '1-20', '-D', join(dir, 'images'), '-f', '{num:>02}.{extension}', reel.url]);
   } catch (e) { throw galleryError(e); }
-  const meta = items[0];
-  const slim = { caption: meta.description || '', creator: meta.fullname || meta.username || '', handle: meta.username || '',
+  const meta = items[0], row = store.get(reel.id) || {};
+  // Instagram items carry description/fullname/username; X items carry content/author; fall back to the listing.
+  const slim = { caption: meta.description ?? meta.content ?? row.caption ?? '', creator: meta.fullname || meta.author?.nick || row.creator || meta.username || '',
+    handle: meta.username || meta.author?.name || row.handle || '',
     duration: null, upload_date: String(meta.post_date || meta.date || '').slice(0, 10) || null, images: true };
   writeFileSync(join(dir, 'info.json'), JSON.stringify(slim, null, 1));
   store.update(reel.id, { caption: slim.caption, creator: slim.creator, handle: slim.handle, duration: null, upload_date: slim.upload_date, media: 'images' });
@@ -150,6 +166,7 @@ export async function triage(reel) {
 
 // 3. Frames, colours and transcript, all on this machine.
 export async function perceive(reel) {
+  try { if (JSON.parse(readFileSync(join(workDir(reel.id), 'info.json'), 'utf8')).text) return; } catch {} // words only: nothing to look at
   process.env.RS_OCR_FRAMES = config.llm !== 'claude' ? '1' : ''; // free mode and other models: a text model needs the on-screen text
   await run(config.python, [join(ROOT, 'worker', 'perceive.py'), workDir(reel.id), '--models', config.modelsDir]);
 }
@@ -157,6 +174,8 @@ export async function perceive(reel) {
 // 4. The research agent writes the library entry.
 export async function analyze(reel) {
   const dir = workDir(reel.id);
+  const info = (() => { try { return JSON.parse(readFileSync(join(dir, 'info.json'), 'utf8')); } catch { return {}; } })();
+  if (info.linkOnly) return linkNote(reel, info);
   // Nothing said or written (a silent workout demo, a dance clip): skip before the most expensive AI call.
   const quiet = !reel.force && nothingToRead(dir, { textOnly: config.llm === 'local' || config.llm === 'api', kind: store.get(reel.id)?.kind, caption: store.get(reel.id)?.caption });
   if (quiet) throw new SkipError(quiet);
@@ -179,6 +198,16 @@ export async function analyze(reel) {
   const row = store.get(reel.id) || reel;
   if (entry.kind === 'deal' || promoCodes(row.caption).length || saysLinkInBio(row.caption))
     await fillDealLinks(entry, { caption: row.caption || '', transcript: existsSync(join(dir, 'transcript.txt')) ? readFileSync(join(dir, 'transcript.txt'), 'utf8').slice(0, 20000) : '', handle: row.handle || entry.creator?.handle?.replace(/^@/, '') || '' });
+  store.update(reel.id, { entry, kind: entry.kind, title: entry.title });
+}
+
+// A Reddit save whose text could not be read: keep it findable, with its link, and spend no AI on it.
+function linkNote(reel, info) {
+  const r = store.get(reel.id) || reel;
+  const [title, sub] = String(info.caption || r.caption || '').split('\n\n');
+  const entry = { relevant: true, kind: 'other', field: '', title: (title || 'Saved Reddit post').slice(0, 140),
+    one_line: `Saved from ${sub || 'Reddit'}. Open it on Reddit to read it.`, takeaways: [], topics: [], resources: [], inspiration: [], key_frames: [],
+    creator: { name: sub || '', handle: '', url: null }, link_only: true };
   store.update(reel.id, { entry, kind: entry.kind, title: entry.title });
 }
 

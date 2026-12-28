@@ -1,5 +1,5 @@
 'use strict';
-// ReelShelf website. One orchestrated moment (the pinned story), everything else only reveals once.
+// Unsavely website. One orchestrated moment (the pinned story), everything else only reveals once.
 // No third-party scripts, no tracking, no inline styles.
 (() => {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];

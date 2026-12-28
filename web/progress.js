@@ -42,7 +42,7 @@ function viewProgress() {
   const pct = x => (x / total * 100).toFixed(2);
   const cur = all.find(r => r.status === 'processing');
   const sy = state.sync || {}, q = state.queue || {};
-  const line = sy.running ? `Reading your Saved list on Instagram: ${sy.found} found, ${sy.added} new.`
+  const line = sy.running ? `Reading your saves on ${siteName()}: ${sy.found} found, ${sy.added} new.`
     : q.holdUntil > Date.now() ? `Instagram asked us to slow down. Reading resumes at ${new Date(q.holdUntil).toLocaleTimeString([], { timeStyle: 'short' })}.`
     : isDraft() && togo ? `This account is a draft, so ${togo} waiting ${togo === 1 ? 'save is' : 'saves are'} on hold. Resume it on the Accounts page to keep reading.`
     : q.paused && togo ? `Paused with ${togo} to go. Pausing is remembered, even after a restart.`

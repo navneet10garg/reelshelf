@@ -1,7 +1,7 @@
 // Works through the queue and exits when it is empty (for the nightly schedule).
 //   npm run process                     run until nothing is waiting, at most 5 hours
 //   npm run process -- --max-hours 2
-// If the ReelShelf server is already running, it is the one working the queue: this script only
+// If the Unsavely server is already running, it is the one working the queue: this script only
 // waits for the queue to empty, so the same reel is never processed twice.
 import { connect } from 'node:net';
 import { config } from '../server/config.mjs';
@@ -24,7 +24,7 @@ const serverUp = () => new Promise(res => {
 
 const external = await serverUp();
 let queue = null;
-if (external) console.log(`[process] ReelShelf server is running on port ${config.port}; waiting for it to finish the queue`);
+if (external) console.log(`[process] Unsavely server is running on port ${config.port}; waiting for it to finish the queue`);
 else {
   queue = await import('../server/queue.mjs');
   queue.start();

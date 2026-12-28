@@ -1,10 +1,10 @@
-# ReelShelf
+# Unsavely
 
-**Turn the reels you saved on Instagram into a library you can actually use.**
+**Turn what you save on Instagram, X and Reddit into a library you can actually use.**
 
 Website: https://navneet10garg.github.io/reelshelf/?utm_source=github&utm_medium=readme&utm_campaign=launch
 
-You save recipes, workouts, travel spots, money tips, design references and "5 books you must read", and never go back. ReelShelf works through your whole Saved list and keeps what's worth keeping:
+You save recipes, workouts, travel spots, money tips, design references and "5 books you must read", and never go back. Unsavely works through your whole Saved list and keeps what's worth keeping:
 
 - **Short entries, not summaries of talking.** The key points, written from what is *shown* (on-screen lists, ingredients, slides, screens, designs) as well as what is said. Recipes come out as ingredients and steps, workouts as exercises with sets and reps, places with a map link.
 - **Every recommendation as a real link.** The tools, apps, products, places, books, videos, channels, courses and articles a creator names are looked up on the web and linked.
@@ -13,14 +13,24 @@ You save recipes, workouts, travel spots, money tips, design references and "5 b
 - **Multilingual.** Speech in English, Hindi, Hinglish and the other ~100 languages Whisper knows is transcribed locally; entries are written in English.
 - **You choose what to keep.** Pick your interests in Settings (cooking, fitness, travel, money, tech, design, careers... or type your own, up to 20). With none picked, anything with practical value is kept and only pure entertainment (memes, jokes, dance trends, celebrity gossip, ads) is skipped. Skipped posts show a short reason.
 
-- **One click to start.** Log in to Instagram in your browser as usual, enter your username, and import your whole Saved list. ReelShelf never asks for your Instagram password.
-- **Several Instagram accounts.** Each account gets its own library, topics and automation. Keep an account running, save it as a draft, or clear it, and see what all your accounts save in one report. Before anything is imported, ReelShelf checks the browser is logged in to that exact account, so libraries never mix.
+- **One click to start.** Log in to Instagram in your browser as usual, enter your username, and import your whole Saved list. Unsavely never asks for your Instagram password.
+- **Several Instagram accounts.** Each account gets its own library, topics and automation. Keep an account running, save it as a draft, or clear it, and see what all your accounts save in one report. Before anything is imported, Unsavely checks the browser is logged in to that exact account, so libraries never mix.
 - **You choose what gets read.** Your newest 15 (or any number), your oldest, everything, or pick posts yourself from tiles with their captions and quick filters. Posts are always read newest first.
 - **Spends AI only where it helps.** Ads and reels with nothing said or written (workout demos, dance, edits) are skipped before any AI call. It shines on fast, dense talking reels and posts that name a book (with an Amazon link), YouTube video, Substack, Behance project, tool or site.
 - **Shopping and deals, done fairly.** Pick a shopping topic and ads, hauls and creator collabs are kept as deals, with the promo code one click to copy. Product links are always the creator's own (from the caption or their link-in-bio page), so their code and commission still count.
 - **Keeps itself up to date.** New saves are picked up every few hours, and a daily digest goes to Slack or email (free) or WhatsApp (paid, through Twilio). On Android, you just keep saving reels in Instagram.
 
 Views: **Home** (what's new and waiting, a daily pick, recommended reads ranked by likes, your reading streak, a chart of what you save, and a playful profile card you can save as an image), **Library** (quick lenses such as Quick watch, Computer time, Reading list and Weekend projects, plus a side shelf of every book, article, course, tool and place), **Links**, **Inspiration**, **Creators**, and a live **Progress** view. The profile never shows violent, sexual, medical or other sensitive topics, and its AI-written card is opt-in.
+
+## Where your saves come from
+
+| Site | What it reads | How |
+|---|---|---|
+| Instagram | Saved reels, photos and carousels | The Instagram login already in your browser |
+| X | Bookmarks, plus any Lists you add | The X login already in your browser. No X developer account or API keys |
+| Reddit | Saved posts | The Reddit login already in your browser. No Reddit API or keys |
+
+Reddit's API no longer accepts new apps, so Unsavely never uses it. Each saved post arrives with its title, subreddit, text and link, so topics are checked and notes are written without opening the post again. Saved comments aren't read yet. If Reddit shows its bot check ("blocked by network security"), Unsavely stops and never tries to get past it.
 
 ## How it works
 
@@ -43,12 +53,12 @@ Everything except the Claude steps runs locally with free, open-source tools, wh
 ## Requirements
 
 - macOS or Linux, [Node.js 22.13+](https://nodejs.org), Python 3.10+
-- [Claude Code](https://claude.com/claude-code), installed and signed in. ReelShelf uses it through `claude -p`, so the analysis runs on your Claude plan with no API key.
+- [Claude Code](https://claude.com/claude-code), installed and signed in. Unsavely uses it through `claude -p`, so the analysis runs on your Claude plan with no API key.
 - About 2 GB of disk for the speech model
 
 ### Free mode (no subscription)
 
-No Claude plan? ReelShelf can run both AI steps on a free, open model on your own Mac, at $0, with no account or API key:
+No Claude plan? Unsavely can run both AI steps on a free, open model on your own Mac, at $0, with no account or API key:
 
 ```sh
 npm run setup -- --free   # installs Ollama, downloads the Qwen 2.5 7B model (~5 GB), sets LLM=local
@@ -73,8 +83,8 @@ npm run setup -- --free   # installs Ollama, downloads the Qwen 2.5 7B model (~5
    curl -fsSL https://raw.githubusercontent.com/navneet10garg/reelshelf/main/scripts/install.sh | sh
    ```
 
-3. Wait while it installs (the first time takes 10 to 30 minutes, mostly downloads). Your browser opens ReelShelf when it is done.
-4. Next time, double-click **ReelShelf** on your Desktop.
+3. Wait while it installs (the first time takes 10 to 30 minutes, mostly downloads). Your browser opens Unsavely when it is done.
+4. Next time, double-click **Unsavely** on your Desktop.
 
 If Homebrew (the Mac's free app installer) is missing, the installer prints the one line to install it first.
 
@@ -157,20 +167,20 @@ The first digest covers the whole library. After that, each one starts where the
 
 ## On your Android phone
 
-**Easiest, nothing to install:** keep saving reels in the Instagram app. While your computer is on and ReelShelf is running, it checks your Saved list every few hours (Settings → Instagram), processes what's new, and the daily digest brings the results to your phone on Slack or email.
+**Easiest, nothing to install:** keep saving reels in the Instagram app. While your computer is on and Unsavely is running, it checks your Saved list every few hours (Settings → Instagram), processes what's new, and the daily digest brings the results to your phone on Slack or email.
 
-**The full library on your phone, and Share → ReelShelf:** install [Tailscale](https://tailscale.com) on the computer and the phone. In `.env` set `HOST=0.0.0.0` and a long random `ACCESS_TOKEN` (the server refuses to listen on the network without one), restart, and run `tailscale serve 4747`. On the phone, open the https address it shows plus `/login?token=…` once in Chrome, then Chrome menu → **Install app**. ReelShelf then appears in Instagram's **Share** sheet: sharing a reel adds it, and it's summarised automatically. Don't expose it on the public internet: it is built for one person's library.
+**The full library on your phone, and Share → Unsavely:** install [Tailscale](https://tailscale.com) on the computer and the phone. In `.env` set `HOST=0.0.0.0` and a long random `ACCESS_TOKEN` (the server refuses to listen on the network without one), restart, and run `tailscale serve 4747`. On the phone, open the https address it shows plus `/login?token=…` once in Chrome, then Chrome menu → **Install app**. Unsavely then appears in Instagram's **Share** sheet: sharing a reel adds it, and it's summarised automatically. Don't expose it on the public internet: it is built for one person's library.
 
 ## Privacy and fair use
 
 - Your Saved list, library and thumbnails stay on your machine. Nothing is published.
 - The app sends nothing to the project: no analytics, no usage pings. The public website counts visits and clicks with GoatCounter (no cookies, nothing that identifies you, and browsers that send Do Not Track or Global Privacy Control are not counted).
-- ReelShelf never asks for your Instagram password. It reads the login already in your browser on the same computer, the same way yt-dlp and gallery-dl do.
+- Unsavely never asks for your Instagram password. It reads the login already in your browser on the same computer, the same way yt-dlp and gallery-dl do.
 - What leaves your computer depends on the AI you choose. **Claude**: each kept post's frames and transcript go to Claude through your Claude Code CLI, which also searches the web for links. **Another hosted model**: the caption, transcript and on-screen text of each kept post. **Free local model**: the post stays on your computer; only the names it looks up for links (a book title, a tool) go to a web search. Off-topic posts only have their caption checked.
-- If the AI stops (a plan limit, a stopped local model, a refused key), ReelShelf pauses the AI steps and keeps every post in line instead of marking them failed. If your browser is logged out of Instagram, downloads for that account wait until you log in and press Resume. Pausing is remembered across restarts.
+- If the AI stops (a plan limit, a stopped local model, a refused key), Unsavely pauses the AI steps and keeps every post in line instead of marking them failed. If your browser is logged out of Instagram, downloads for that account wait until you log in and press Resume. Pausing is remembered across restarts.
 - Strong swearing and slurs are masked in notes and digests (f***).
-- ReelShelf never re-hosts creators' videos, and inspiration is linked, never copied. Every entry links back to the original post.
-- Automated access to Instagram is against its Terms of Use, and Instagram can ask you to verify or briefly limit an account that makes many requests. ReelShelf reads one post at a time with pauses, and setup asks you to acknowledge this before it touches Instagram. Use it on your own account, for personal study of posts you saved, at your own risk.
+- Unsavely never re-hosts creators' videos, and inspiration is linked, never copied. Every entry links back to the original post.
+- Automated access to Instagram is against its Terms of Use, and Instagram can ask you to verify or briefly limit an account that makes many requests. Unsavely reads one post at a time with pauses, and setup asks you to acknowledge this before it touches Instagram. Use it on your own account, for personal study of posts you saved, at your own risk.
 
 ## Launch numbers (maintainers)
 

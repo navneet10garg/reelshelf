@@ -1,4 +1,4 @@
-# Working on ReelShelf
+# Working on Unsavely
 
 Guidance for coding agents (Claude Code, Codex, Gemini CLI, Cursor) and people changing this code.
 
@@ -53,4 +53,5 @@ Errors: `SkipError` → skipped with a reason; `RateLimitError` → Instagram re
 - Run `npm run check:release` before anything is made public.
 - Counting: the app never sends analytics or pings. Only the public website counts, through `site/stats.js` (first-party code calling GoatCounter's /count; no third-party script, no cookies). It must stay off in app mode (`/welcome`, `fillSite(..., { stats: false })`), on localhost and under Do Not Track / Global Privacy Control. Counted clicks are `data-stat="name"` attributes.
 - Downloads are counted through the release file `reelshelf.tar.gz` (`npm run release`); keep that asset name, the installer depends on it.
+- Sources: `accounts.platform` is `instagram`, `x` or `reddit` (handle unique per platform). `server/gallery.mjs` runs gallery-dl as the browser for any site and reads the session's user id (IG `ds_user_id`, X `twid`). `server/x.mjs` reads bookmarks and Lists (`accounts.sources`); `server/reddit.mjs` reads `reddit.com/user/<handle>/saved` through the browser's Reddit login (a Saved list is only visible to its owner, which is the identity check); the listing carries title, body and link, so nothing else is fetched. Text posts (`media = 'text'`) skip download/perceive: `post.txt` is the post. A Reddit post with no readable text becomes a link note without an AI call. Never use the X or Reddit APIs, never disguise requests, and stop at Reddit's "blocked by network security" page.
 

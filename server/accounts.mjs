@@ -1,4 +1,4 @@
-// Instagram accounts. Each one has its own library, Saved-list copy, topics and automation.
+// Accounts on Instagram, X and Reddit. Each one has its own library, saved-list copy, topics and automation.
 //   current()            the account the app is showing (and the one new links go to)
 //   create / switchTo    connect another account and open its (empty) library
 //   setStatus            'running' (auto-sync and processing on) or 'draft' (kept as is, nothing runs)
@@ -12,10 +12,14 @@ import { getState, setState } from './settings.mjs';
 import { checkInterests } from './interests.mjs';
 
 export const HANDLE = /^[A-Za-z0-9._]{1,30}$/;
-const row = a => a && { ...a, interests: a.interests ? JSON.parse(a.interests) : null };
+export const PLATFORMS = ['instagram', 'x', 'reddit'];
+export const HANDLES = { instagram: HANDLE, x: /^[A-Za-z0-9_]{1,15}$/, reddit: /^[A-Za-z0-9_-]{3,20}$/ };
+export const platformOf = a => (a && PLATFORMS.includes(a.platform) ? a.platform : 'instagram');
+const json = (v, d) => { try { return v ? JSON.parse(v) : d; } catch { return d; } };
+const row = a => { if (!a) return a; const { feed, ...rest } = a; return { ...rest, platform: platformOf(a), interests: json(a.interests, null), sources: json(a.sources, null) }; };
 export const all = () => db.prepare('SELECT * FROM accounts ORDER BY id').all().map(row);
 export const get = id => row(db.prepare('SELECT * FROM accounts WHERE id = ?').get(id));
-export const byHandle = h => row(db.prepare('SELECT * FROM accounts WHERE lower(handle) = lower(?)').get(h));
+export const byHandle = (h, platform = 'instagram') => row(db.prepare('SELECT * FROM accounts WHERE platform = ? AND lower(handle) = lower(?)').get(platform, h));
 export const running = () => db.prepare(`SELECT id FROM accounts WHERE status = 'running'`).all().map(a => a.id);
 
 export function current() {
@@ -32,15 +36,16 @@ export function switchTo(id) {
   return a;
 }
 
-export function create({ handle, igId, fullName, browser, profile }) {
-  const r = db.prepare('INSERT INTO accounts (handle, ig_id, full_name, browser, profile, interests) VALUES (?, ?, ?, ?, ?, ?)')
-    .run(handle, igId || null, fullName || null, browser || 'chrome', profile || null, null);
+export function create({ platform = 'instagram', handle, igId, fullName, browser, profile, sources }) {
+  const r = db.prepare('INSERT INTO accounts (platform, handle, ig_id, full_name, browser, profile, interests, sources) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+    .run(PLATFORMS.includes(platform) ? platform : 'instagram', handle, igId || null, fullName || null, browser || 'chrome', profile || null, null, sources ? JSON.stringify(sources) : null);
   return get(Number(r.lastInsertRowid));
 }
-const FIELDS = new Set(['ig_id', 'full_name', 'browser', 'profile', 'status', 'last_sync_at']);
+const FIELDS = new Set(['ig_id', 'full_name', 'browser', 'profile', 'status', 'last_sync_at', 'sources']);
 export function update(id, fields) {
   const keys = Object.keys(fields).filter(k => FIELDS.has(k));
-  if (keys.length) db.prepare(`UPDATE accounts SET ${keys.map(k => `${k} = ?`).join(', ')} WHERE id = ?`).run(...keys.map(k => fields[k] ?? null), id);
+  const val = k => (k === 'sources' && fields[k] != null ? JSON.stringify(fields[k]) : fields[k] ?? null);
+  if (keys.length) db.prepare(`UPDATE accounts SET ${keys.map(k => `${k} = ?`).join(', ')} WHERE id = ?`).run(...keys.map(val), id);
   if (getState('currentAccount') === id || current()?.id === id) mirror(get(id));
   return get(id);
 }
@@ -56,7 +61,7 @@ export function setInterests(id, list) {
 // An account's topics; a library that has never chosen any uses the app-wide list.
 export const interestsOf = id => get(id)?.interests ?? config.interests;
 
-// Everything ReelShelf kept for one account. busy: ids being worked on right now (they are left for the worker to drop).
+// Everything Unsavely kept for one account. busy: ids being worked on right now (they are left for the worker to drop).
 export function wipe(id, { busy = [] } = {}) {
   const ids = db.prepare('SELECT id FROM reels WHERE account = ?').all(id).map(r => r.id).filter(x => !busy.includes(x));
   for (const r of ids) {
@@ -78,7 +83,8 @@ export function remove(id, opts) {
 }
 
 // gallery-dl / yt-dlp --cookies-from-browser value for this account: browser[/domain][:profile].
-export const cookieSpec = (a, domain = false) => `${a.browser}${domain ? '/.instagram.com' : ''}${a.profile ? `:${a.profile}` : ''}`;
+const DOMAIN = { instagram: '.instagram.com', x: '.x.com', reddit: '.reddit.com' };
+export const cookieSpec = (a, domain = false) => `${a.browser}${domain ? `/${DOMAIN[platformOf(a)]}` : ''}${a.profile ? `:${a.profile}` : ''}`;
 
 // Browser profiles on this Mac (Chrome-family keeps a list in "Local State"). Only folder and display name are read.
 const PROFILE_HOME = {

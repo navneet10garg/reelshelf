@@ -1,4 +1,4 @@
-// What ReelShelf is good at, applied before the expensive steps so no AI call is spent on posts it can't
+// What Unsavely is good at, applied before the expensive steps so no AI call is spent on posts it can't
 // turn into a useful note. Everything here is free: plain text checks, no model, no network.
 //   adReason(caption)       a sponsored post or ad (skipped at triage, before any AI call)
 //   nothingToRead(dir, ...) after the local transcription and screen reading: nothing was said or written,
@@ -19,7 +19,7 @@ const speech = t => String(t).split('\n').map(l => l.replace(/^\[[^\]]*\]\s*/, '
 
 // textOnly: the engine reads text only (free mode or another model), so frames alone can't help it.
 export function nothingToRead(dir, { textOnly, kind, caption = '' }) {
-  const said = words(speech(read(dir, 'transcript.txt'))), written = words(read(dir, 'ocr.txt')), cap = words(caption);
+  const said = words(speech(read(dir, 'transcript.txt'))), written = words(read(dir, 'ocr.txt')) + words(read(dir, 'post.txt')), cap = words(caption);
   if (said >= 15 || written >= 12) return null;
   if (textOnly && cap < 25) return 'nothing is said or written in it, so there is nothing to take notes from';
   // Claude sees the frames, which is enough for design and places; a silent workout demo or clip still gives nothing to write down.

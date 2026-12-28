@@ -5,6 +5,8 @@ const acctList = () => state.accts?.accounts || [];
 const curAcct = () => acctList().find(a => a.id === state.account) || null;
 // A draft account keeps its queue but nothing runs, so no screen may say it is being read.
 const isDraft = () => curAcct()?.status === 'draft';
+// Which site an account is on, shown next to its handle (Instagram needs no label: it was the first).
+const pbadge = a => (a?.platform === 'x' ? '<span class="pbadge">X</span>' : a?.platform === 'reddit' ? '<span class="pbadge">Reddit</span>' : '');
 const acctById = id => acctList().find(a => a.id === id);
 const togoOf = c => (c?.waiting || 0) + (c?.working || 0);
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -21,7 +23,7 @@ function renderAcctBtn() {
   $('#acctName').textContent = `@${a.handle}`;
   $('#acctPop').innerHTML = `<p class="acct-pop-h">Your Instagram accounts</p>
     ${acctList().map(x => `<button class="acct-row" type="button" role="menuitemradio" aria-checked="${x.id === state.account}" data-switch="${x.id}">
-      ${acctMono(x)}<span><b>@${esc(x.handle)}</b><small>${plural(x.counts?.done || 0, 'note')}${togoOf(x.counts) ? ` · ${togoOf(x.counts)} to go` : ''}</small></span>
+      ${acctMono(x)}<span><b>@${esc(x.handle)}${pbadge(x)}</b><small>${plural(x.counts?.done || 0, 'note')}${togoOf(x.counts) ? ` · ${togoOf(x.counts)} to go` : ''}</small></span>
       <span class="acct-state ${x.status}">${x.status === 'draft' ? 'Draft' : x.sync?.running || togoOf(x.counts) ? 'Working' : 'Running'}</span></button>`).join('')}
     <div class="acct-pop-foot"><button class="btn ghost small" type="button" data-goto-accounts>All accounts</button><button class="btn small" type="button" data-add-account>Add account</button></div>`;
 }
@@ -84,12 +86,14 @@ function previousChoice(prev) {
 async function connectAccount(btn) {
   const c = state.check, prev = curAcct();
   if (!c?.ok) return;
-  const isNew = !c.existing && prev && c.handle.toLowerCase() !== prev.handle.toLowerCase();
+  const isNew = !c.existing && prev && (c.handle.toLowerCase() !== prev.handle.toLowerCase() || (c.platform || 'instagram') !== prev.platform);
   if (isNew && state.previous === 'clear' && !(await confirmBox({ title: `Clear @${prev.handle}?`, danger: true, yes: `Clear @${prev.handle}`,
     body: `<p>This deletes @${esc(prev.handle)}'s ${plural(prev.counts?.done || 0, 'note')}, their frames and its copy of the saved list from this computer. It cannot be undone. Instagram itself is not touched.</p>` }))) return;
   btn.disabled = true;
   try {
-    const r = await api('/api/accounts', { method: 'POST', body: JSON.stringify({ handle: c.handle, browser: c.browser, profile: c.profile, previous: isNew ? state.previous : undefined }) });
+    const r = await api('/api/accounts', { method: 'POST', body: JSON.stringify({ platform: c.platform || 'instagram', handle: c.handle, browser: c.browser, profile: c.profile, previous: isNew ? state.previous : undefined }) });
+    const lists = (val('xLists') || '').split(/\s+/).filter(Boolean);
+    if (c.platform === 'x' && lists.length) await api('/api/x/sources', { method: 'POST', body: JSON.stringify({ sources: ['bookmarks', ...lists] }) }).catch(e => toast(e.message));
     state.kind.clear(); state.topic.clear(); state.q = ''; state.lens = null; state.pick = freshPick(); state.profile = null; state.interests = undefined;
     await load(); loadProfile();
     if (r.existing && state.reels.size) { state.adding = false; state.step = null; goView('home'); toast(`Showing @${c.handle}`); return; }
@@ -325,7 +329,7 @@ function acctCard(a) {
   const line = sy.running ? `<span class="spin"></span> Reading the saved list: ${sy.found} found`
     : sy.error ? `<span class="bad">${esc(sy.error)}</span>` : a.lastSyncAt ? `Saved list checked ${esc(when(a.lastSyncAt))}` : 'Saved list not read yet';
   return `<article class="acard${cur ? ' current' : ''}${a.status === 'draft' ? ' draft' : ''}">
-    <div class="acard-head">${acctMono(a)}<div><b>@${esc(a.handle)}</b><small>${esc(a.fullName || '')}${a.profile ? ` · ${esc(a.profile)}` : ''}</small></div>
+    <div class="acard-head">${acctMono(a)}<div><b>@${esc(a.handle)}${pbadge(a)}</b><small>${esc(a.fullName || '')}${a.profile ? ` · ${esc(a.profile)}` : ''}</small></div>
       <span class="acct-state ${a.status}">${a.status === 'draft' ? 'Draft' : 'Running'}</span></div>
     ${a.persona ? `<p class="acard-persona">${esc(a.persona)}</p>` : ''}
     <div class="acard-nums"><span><b>${c.done || 0}</b> notes</span><span><b>${togoOf(c)}</b> to go</span><span><b>${c.skipped || 0}</b> skipped</span>${c.failed ? `<span><b>${c.failed}</b> failed</span>` : ''}</div>
@@ -413,7 +417,7 @@ function savesStrip() {
   if (!n) return '';
   const line = n.unread
     ? `<b>${n.unread} more ${n.unread === 1 ? 'save' : 'saves'}</b> listed from Instagram and not read yet.`
-    : 'Saved something new on Instagram? Bring it in here.';
+    : `Saved something new on ${siteName()}? Bring it in here.`;
   return `<section class="saves-strip" aria-label="Get more saves">
     <span class="ig-mark" aria-hidden="true"></span>
     <div class="ss-text"><p>${line}</p><small>@${esc(n.a.handle)}, ${agoText(n.a.lastSyncAt)}</small></div>

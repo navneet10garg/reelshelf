@@ -1,5 +1,5 @@
 'use strict';
-// ReelShelf web app. Plain JavaScript, no build step, no third-party code.
+// Unsavely web app. Plain JavaScript, no build step, no third-party code.
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const href = u => (/^https?:\/\//i.test(u || '') ? esc(u) : '');
@@ -85,10 +85,10 @@ const thumb = (r, n = 2) => (r.entry.key_frames || []).slice(0, n).map(f => `<im
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const turn = fn => (document.startViewTransition && !reduced ? document.startViewTransition(fn) : fn());
 // Before setup the app shows the website itself at /welcome/; this is only a fallback while that loads.
-function viewWelcome() { return `<section class="page solo"><h2>Welcome to ReelShelf</h2><p class="sub">Set up your library in three short steps.</p><div class="btns"><button class="btn" id="beginSetup" type="button">Set up my library</button></div></section>`; }
+function viewWelcome() { return `<section class="page solo"><h2>Welcome to Unsavely</h2><p class="sub">Set up your library in three short steps.</p><div class="btns"><button class="btn" id="beginSetup" type="button">Set up my library</button></div></section>`; }
 function viewAbout() { return `${viewWelcome()}<div class="backbar"><button class="btn" type="button" data-goto="home">Back to my shelf</button></div>`; }
 
-const STEPS = ['Choose your AI', 'Open Instagram', 'Connect your saves', 'Pick your topics', 'Choose how many', 'Your first notes'];
+const STEPS = ['Choose your AI', 'Where your saves are', 'Connect your saves', 'Pick your topics', 'Choose how many', 'Your first notes'];
 function wizard(body) {
   return `<div class="wizard"><ol class="rail">${STEPS.map((t, i) => `<li class="${i < state.step ? 'done' : i === state.step ? 'now' : ''}">${esc(t)}</li>`).join('')}</ol>
     <section class="page" aria-live="polite">${body}</section></div>`;
@@ -116,7 +116,7 @@ function enginePanel() {
   const card = (v, title, text, tag) => `<button class="choice-card" role="radio" aria-checked="${mode === v}" data-engine="${v}" type="button"><span class="radio"></span><div><b>${title}${tag ? ` <i class="tag">${tag}</i>` : ''}</b><span>${text}</span></div></button>`;
   const status = !eng || eng.mode !== mode ? '<div class="status-line busy"><span class="spin"></span> Checking this computer…</div>'
     : mode === 'api' && !st.apiBaseUrl ? '<div class="status-line"><span>Pick a provider below, fill in the model, then press <b>Save and check</b>.</span></div>'
-    : eng.ready ? `<div class="status-line good"><span class="ok">✓</span> Ready${mode === 'api' ? `: ${esc(st.apiModel)} at ${esc(hostOf(st.apiBaseUrl))}` : mode === 'local' ? `: ${esc(st.localModel)} on this computer` : eng.signedIn === null ? '. Claude Code is installed; update it to let ReelShelf confirm you are signed in' : ': Claude Code is installed and signed in'}.</div>`
+    : eng.ready ? `<div class="status-line good"><span class="ok">✓</span> Ready${mode === 'api' ? `: ${esc(st.apiModel)} at ${esc(hostOf(st.apiBaseUrl))}` : mode === 'local' ? `: ${esc(st.localModel)} on this computer` : eng.signedIn === null ? '. Claude Code is installed; update it to let Unsavely confirm you are signed in' : ': Claude Code is installed and signed in'}.</div>`
     : `<div class="status-line badl"><span class="bad">✗</span><span>${engineHelp(mode, eng)}</span></div>`;
   let detail = '';
   if (mode === 'claude' && eng?.ready) detail = `<p class="hint">Claude reads each kept post's frames, slides and transcript, and searches the web for the real links. ${ext('https://claude.com/claude-code', 'About Claude Code')}</p>`;
@@ -131,7 +131,7 @@ function enginePanel() {
       <div class="model-picks" role="radiogroup" aria-label="Local model">${picks.map(m => { const info = OLLAMA_PICKS.find(p => p[0] === m)?.[1] || 'Installed';
         return `<button type="button" class="mpick" role="radio" aria-checked="${st.localModel === m}" data-local-model="${esc(m)}"><b>${esc(m)}</b><span>${esc(info)}</span><i>${have.has(m) ? 'Installed' : 'Not downloaded'}</i></button>`; }).join('')}</div>
       ${have.has(st.localModel) ? '' : `<p>To download <b>${esc(st.localModel)}</b>, run in Terminal: <code>ollama pull ${esc(st.localModel)}</code>, then press <b>Check again</b>.</p>`}
-      <p class="hint">No Ollama yet? ${ext('https://ollama.com/download', 'Download Ollama')}, or run <code>npm run setup -- --free</code> in the ReelShelf folder. Browse every model in the ${ext('https://ollama.com/library', 'Ollama library')}. Pick one under 10B parameters unless your computer has lots of memory.</p></div>`;
+      <p class="hint">No Ollama yet? ${ext('https://ollama.com/download', 'Download Ollama')}, or run <code>npm run setup -- --free</code> in the Unsavely folder. Browse every model in the ${ext('https://ollama.com/library', 'Ollama library')}. Pick one under 10B parameters unless your computer has lots of memory.</p></div>`;
   }
   if (mode === 'api') {
     const pv = providerOf(st.apiBaseUrl) || PROVIDERS.find(p => p.id === state.provider) || PROVIDERS[0];
@@ -185,47 +185,88 @@ function stepEngine() {
     ${enginePanel()}
     ${navRow(1, 'Continue', !ready)}<p class="hint"><button class="link" id="recheck" type="button">Check again</button></p>`;
 }
-const riskOk = () => localStorage.getItem('rs.riskAck') === '1';
-// Said plainly before anything touches Instagram, and acknowledged once.
-const riskBox = () => `<div class="explain risk"><p><b>About your Instagram account</b></p>
-    <p>ReelShelf reads your saved list the way you would scroll it: one post at a time, with pauses between requests. Even so, automated access is against Instagram's Terms of Use, and Instagram can ask you to confirm it's you, or briefly limit an account that makes many requests.</p>
-    <ul><li>Start with your 15 newest saves.</li><li>Leave the pauses between downloads on (Settings, Instagram).</li><li>Don't use an account you couldn't afford to have checked or limited.</li></ul>
-    <label class="field check"><input type="checkbox" id="riskAck"${riskOk() ? ' checked' : ''}> I understand, and I'm using ReelShelf on my own account at my own risk.</label></div>`;
+// Where the saves come from. Instagram and X read through the browser's own login; Reddit starts from its data export.
+const PLAT = {
+  instagram: { name: 'Instagram', open: 'https://www.instagram.com/', login: 'https://www.instagram.com/accounts/login/', saved: 'Saved list', what: 'Saved reels and posts' },
+  x: { name: 'X', open: 'https://x.com/i/bookmarks', login: 'https://x.com/login', saved: 'bookmarks', what: 'Bookmarks and Lists' },
+  reddit: { name: 'Reddit', open: 'https://www.reddit.com/user/me/saved/', login: 'https://www.reddit.com/login', saved: 'saved posts', what: 'Saved posts' },
+};
+// The open account's site, for wording ('Instagram', 'X', 'Reddit'), and the right verb for a post's link.
+const siteName = () => PLAT[curAcct()?.platform || 'instagram'].name;
+const openLabel = u => (/^https:\/\/(www\.)?reddit\.com\//.test(u || '') ? 'Open on Reddit' : /^https:\/\/(x|twitter)\.com\//.test(u || '') ? 'Open on X' : 'Watch on Instagram');
+const platform = () => (PLAT[state.platform] ? state.platform : PLAT[localStorage.getItem('rs.platform')] ? localStorage.getItem('rs.platform') : 'instagram');
+const riskKey = (p = platform()) => (p === 'instagram' ? 'rs.riskAck' : `rs.riskAck.${p}`);
+const riskOk = (p = platform()) => localStorage.getItem(riskKey(p)) === '1';
+function platformPicker() {
+  const p = platform();
+  return `<div class="choices plat-pick" role="radiogroup" aria-label="Where your saves are">${Object.entries(PLAT).map(([k, v]) =>
+    `<button class="choice-card" role="radio" type="button" aria-checked="${p === k}" data-platform="${k}"><span class="radio"></span><div><b>${v.name}</b><span>${v.what}</span></div></button>`).join('')}</div>`;
+}
+// Said plainly before anything touches the site, and acknowledged once per site.
+const RISK = {
+  instagram: "Unsavely reads your saved list the way you would scroll it: one post at a time, with pauses between requests. Even so, automated access is against Instagram's Terms of Use, and Instagram can ask you to confirm it's you, or briefly limit an account that makes many requests.",
+  x: "Unsavely reads your bookmarks the way you would scroll them: one page at a time, with pauses between requests. Even so, automated access is against X's Terms of Service, and X can ask you to confirm it's you, or briefly limit an account that makes many requests.",
+  reddit: "Unsavely reads your saved posts the way you would scroll them: one page at a time, with pauses between requests. Even so, automated access is against Reddit's User Agreement, and Reddit can block it. If Reddit shows its bot check, Unsavely stops and never tries to get past it.",
+};
+const riskBox = (p = platform()) => `<div class="explain risk"><p><b>About your ${PLAT[p].name} account</b></p>
+    <p>${RISK[p]}</p>
+    <ul><li>Start with your 15 newest saves.</li><li>Leave the pauses between requests on.</li><li>Don't use an account you couldn't afford to have checked or limited.</li></ul>
+    <label class="field check"><input type="checkbox" id="riskAck" data-risk="${p}"${riskOk(p) ? ' checked' : ''}> I understand, and I'm using Unsavely on my own account at my own risk.</label></div>`;
 function stepLogin() {
-  if (state.adding) return `<h2>Log in to the account you want to add</h2>
-    <p class="sub">ReelShelf reads each account's saved list through the Instagram login in your browser. One browser profile holds one Instagram login at a time.</p>
+  if (state.adding && platform() === 'instagram') return `<h2>Log in to the account you want to add</h2>${platformPicker()}
+    <p class="sub">Unsavely reads each account's saved list through the Instagram login in your browser. One browser profile holds one Instagram login at a time.</p>
     <div class="explain"><ol>
       <li><b>To keep both accounts running:</b> open a separate Chrome profile (click your picture at the top right of Chrome, then <b>Add</b>), and log in to the new Instagram account there.</li>
       <li><b>To switch for now:</b> log in to the new account in your usual browser. The other account's library is kept, but it can't check for new saves until that login is back.</li>
       <li>Come back here and press <b>I'm logged in</b>.</li></ol></div>
-    <div class="explain"><p><b>Your accounts stay apart</b></p>Before anything is imported, ReelShelf checks which Instagram account the browser is logged in to. If it's not the account you picked, nothing is kept.</div>
+    <div class="explain"><p><b>Your accounts stay apart</b></p>Before anything is imported, Unsavely checks which Instagram account the browser is logged in to. If it's not the account you picked, nothing is kept.</div>
     ${riskBox()}
     <div class="btns"><a class="btn ghost" href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer">Open Instagram</a></div>
     ${navRow(2, "I'm logged in", !riskOk())}`;
-  return `<h2>First, open Instagram in this browser</h2>
-    <p class="sub">ReelShelf reads your Saved list the way you would: through the Instagram you're already logged in to, on this computer.</p>
+  const p = platform();
+  if (p === 'x') return `<h2>Where are your saves?</h2>${platformPicker()}
+    <p class="sub">Unsavely reads your X bookmarks, and any Lists you add, through the X you're already logged in to on this computer. No X developer account, no keys.</p>
+    <div class="explain"><ol>
+      <li>Press <b>Open X</b>. Your bookmarks open in a new tab.</li>
+      <li>If you see them, you're logged in. If not, log in there as usual.</li>
+      <li>Come back to this tab and press <b>I'm logged in</b>.</li></ol></div>
+    ${riskBox('x')}
+    <div class="btns"><a class="btn ghost" href="${PLAT.x.open}" target="_blank" rel="noopener noreferrer">Open X</a></div>
+    ${navRow(2, "I'm logged in", !riskOk('x'))}`;
+  if (p === 'reddit') return `<h2>Where are your saves?</h2>${platformPicker()}
+    <p class="sub">Unsavely reads your saved Reddit posts through the Reddit you're already logged in to on this computer. No password, no keys.</p>
+    <div class="explain"><ol>
+      <li>Press <b>Open Reddit</b>. Your saved posts open in a new tab.</li>
+      <li>If you see them, you're logged in. If not, log in there as usual.</li>
+      <li>Come back to this tab and press <b>I'm logged in</b>.</li></ol></div>
+    ${riskBox('reddit')}
+    <div class="btns"><a class="btn ghost" href="${PLAT.reddit.open}" target="_blank" rel="noopener noreferrer">Open Reddit</a></div>
+    ${navRow(2, "I'm logged in", !riskOk('reddit'))}`;
+  return `<h2>Where are your saves?</h2>${platformPicker()}<h3 class="plat-sub">First, open Instagram in this browser</h3>
+    <p class="sub">Unsavely reads your Saved list the way you would: through the Instagram you're already logged in to, on this computer.</p>
     <div class="explain"><ol>
       <li>Press <b>Open Instagram</b>. It opens in a new tab.</li>
       <li>If you see your feed, you are already logged in. If not, log in there with your username and password.</li>
       <li>Come back to this tab and press <b>I'm logged in</b>.</li></ol></div>
-    <div class="explain"><p><b>Why we never ask for your password</b></p>Your password stays between you and Instagram. ReelShelf only uses the login your browser already has, and only on this computer. There's no ReelShelf server, so nothing is sent to us.</div>
+    <div class="explain"><p><b>Why we never ask for your password</b></p>Your password stays between you and Instagram. Unsavely only uses the login your browser already has, and only on this computer. There's no Unsavely server, so nothing is sent to us.</div>
     ${riskBox()}
     <div class="btns"><a class="btn ghost" href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer">Open Instagram</a></div>
     ${navRow(2, "I'm logged in", !riskOk())}`;
 }
 function stepConnect() {
-  const st = state.settings || {};
-  return `<h2>Now, connect your saves</h2>
-    <p class="sub">Tell ReelShelf which browser you just used and your Instagram username. It checks that it can see your Saved list.</p>
+  const st = state.settings || {}, p = platform();
+  return `<h2>Now, connect your ${p === 'x' ? 'bookmarks' : p === 'reddit' ? 'saved posts' : 'saves'}</h2>
+    <p class="sub">Tell Unsavely which browser you just used and your ${PLAT[p].name} username. It checks that it can see your ${PLAT[p].saved}.</p>
     ${connectForm('start')}
-    <div class="explain"><p><b>A Mac pop-up may appear</b></p>It says something like "node wants to use your confidential information stored in Chrome Safe Storage". That is ReelShelf asking to use your browser's Instagram login. Type your <b>Mac</b> password (the one you use to unlock this computer) and choose <b>Always Allow</b>, so it doesn't ask every time.</div>
+    ${p === 'x' ? `<label class="field"><span>Lists to read too (optional)</span><textarea id="xLists" rows="2" placeholder="https://x.com/i/lists/123456"></textarea><small>Paste the address of any X List, one per line. Bookmarks are always read.</small></label>` : ''}
+    <div class="explain"><p><b>A Mac pop-up may appear</b></p>It says something like "node wants to use your confidential information stored in Chrome Safe Storage". That is Unsavely asking to use your browser's ${PLAT[p].name} login. Type your <b>Mac</b> password (the one you use to unlock this computer) and choose <b>Always Allow</b>, so it doesn't ask every time.</div>
     ${connectNext()}`;
 }
 // Continue adds the account (checked again on the server). If another account was open, say what happens to it first.
 function connectNext() {
   const c = state.check, prev = curAcct();
-  const isNew = c?.ok && prev && !c.existing && c.handle.toLowerCase() !== prev.handle.toLowerCase();
-  const known = c?.ok && c.existing && c.existing !== state.account ? `<p class="hint">@${esc(c.handle)} is already in ReelShelf. Continue opens its library.</p>` : '';
+  const isNew = c?.ok && prev && !c.existing && (c.handle.toLowerCase() !== prev.handle.toLowerCase() || (c.platform || 'instagram') !== prev.platform);
+  const known = c?.ok && c.existing && c.existing !== state.account ? `<p class="hint">@${esc(c.handle)} is already in Unsavely. Continue opens its library.</p>` : '';
   return `${isNew ? previousChoice(prev) : ''}${known}<div class="nav"><button class="btn ghost" data-back type="button">Back</button>
     <button class="btn" id="connectGo" type="button"${c?.ok ? '' : ' disabled'}>${c?.ok ? `Continue as @${esc(c.handle)}` : 'Continue'}</button></div>`;
 }
@@ -248,7 +289,7 @@ function nextExplain() {
   const which = mode === 'newest' ? `your <b>${n} most recent</b> saved ${posts}` : mode === 'oldest' ? `your <b>${n} oldest</b> saved ${posts}`
     : mode === 'pick' ? 'the posts <b>you tick</b>' : '<b>every post</b> in your saved list';
   return `<p><b>What happens next</b></p><ol>
-    <li>ReelShelf looks through ${which} and reads each caption.</li>
+    <li>Unsavely looks through ${which} and reads each caption.</li>
     <li>Posts that match ${topicsPhrase()} are kept. The rest are skipped and never downloaded.</li>
     <li>Each match is watched on this computer: the speech is transcribed and the text on screen is read.</li>
     <li>You get a short note for each one in your library, and a summary by email or Slack each morning if you set that up.</li></ol>
@@ -290,7 +331,7 @@ function outcome() {
 function skippedReels() { return [...state.reels.values()].filter(r => r.status === 'skipped' && !/^held:/.test(r.skip_reason || '')); }
 function emptyView() {
   const o = outcome(), sy = state.sync || {}, n = parseInt(state.howMany, 10), t = state.settings?.interests || [];
-  if (o.mode === 'error') return `<div data-mode="error"><h2>ReelShelf couldn't read your saved list</h2>
+  if (o.mode === 'error') return `<div data-mode="error"><h2>Unsavely couldn't read your saved list</h2>
     <p class="sub">${esc(sy.error)}</p>
     <div class="btns"><button class="btn" id="retryImport" type="button">Try again</button><button class="btn ghost" data-jump="2" type="button">Check the connection</button><a class="btn ghost" href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer">Open Instagram</a></div></div>`;
   if (o.mode === 'held') return `<div data-mode="held"><h2>Reading is on hold</h2>${brakeBanner()}</div>`;
@@ -323,7 +364,7 @@ function stepBuild() {
   const c = state.queue?.counts || {}, busy = o0.busy;
   return `<h2 data-mode="${o0.mode}">${busy ? 'Your first notes are on their way' : 'Your library is ready'}</h2>
     <p class="sub">${busy ? 'The yellow dot is the save being read now. Each note appears in your library the moment it\'s ready, so you can start browsing straight away.'
-      : `${c.done || 0} ${c.done === 1 ? 'note' : 'notes'}, ready to read. ${c.skipped || 0} ${c.skipped === 1 ? 'save' : 'saves'} didn't match your topics, so ReelShelf skipped them. New saves are added on their own.`}</p>
+      : `${c.done || 0} ${c.done === 1 ? 'note' : 'notes'}, ready to read. ${c.skipped || 0} ${c.skipped === 1 ? 'save' : 'saves'} didn't match your topics, so Unsavely skipped them. New saves are added on their own.`}</p>
     <div class="ringwrap">${ring()}${tally()}</div>
     ${state.sync?.error ? `<div class="status-line badl"><span class="bad">✗</span><span>${esc(state.sync.error)}</span></div>` : ''}
     <div class="explain"><b>Want it on your phone?</b> Get a short digest each morning on Slack or email with every new note and its links. <button class="link" id="setupDigest" type="button">Set up the morning digest</button></div>
@@ -351,8 +392,8 @@ function previewBox() {
   if (!curAcct()) return '';
   if (!p) return `<p class="pv-line"><span class="spin"></span>Checking your saved list…</p>`;
   if (p.error) return '';
-  if (state.sync?.running) return `<p class="pv-line"><span class="spin"></span>Looking at your latest saves on Instagram: ${state.sync.found || 0} so far. Nothing is downloaded.</p>`;
-  if (!p.checked) return `<div class="pv-empty"><p><b>Want a preview before importing?</b> ReelShelf can look at the captions of your latest 100 saves and estimate what these topics would keep. It reads the list only; nothing is downloaded or sent to an AI.</p>
+  if (state.sync?.running) return `<p class="pv-line"><span class="spin"></span>Looking at your latest saves on ${siteName()}: ${state.sync.found || 0} so far. Nothing is downloaded.</p>`;
+  if (!p.checked) return `<div class="pv-empty"><p><b>Want a preview before importing?</b> Unsavely can look at the captions of your latest 100 saves and estimate what these topics would keep. It reads the list only; nothing is downloaded or sent to an AI.</p>
     <button class="btn ghost small" type="button" id="previewList">Preview my latest saves</button></div>`;
   const pct = Math.round(p.keep / p.checked * 100);
   const tops = Object.entries(p.byTopic || {}).filter(([, n]) => n).sort((a, b) => b[1] - a[1]);
@@ -369,7 +410,7 @@ function stepTopics() {
   const st = state.settings || {}, chosen = new Set(state.interests ?? st.interests ?? []);
   const presets = [...new Set([...(st.interestPresets || []), ...chosen])];
   return `<h2>What do you save to come back to?</h2>
-    <p class="sub">Books, recipes, travel, money, anything. ReelShelf keeps the saves that match and quietly skips the rest. Pick none to keep anything useful.</p>
+    <p class="sub">Books, recipes, travel, money, anything. Unsavely keeps the saves that match and quietly skips the rest. Pick none to keep anything useful.</p>
     <div class="interest-grid" role="group" aria-label="Topics">${presets.map(p => `<button class="interest" type="button" aria-pressed="${chosen.has(p)}" data-interest="${esc(p)}">${esc(p)}</button>`).join('')}</div>
     <div class="addint"><input id="newInterest" type="text" maxlength="40" placeholder="Add your own, like Gardening or Interior design" aria-label="Add a topic"><button class="btn ghost small" id="addInterest" type="button">Add</button></div>
     <p class="hint" id="topicNote" role="status">${topicHint(chosen)}</p>
@@ -497,7 +538,7 @@ function viewResources(list) {
 
 function viewInspiration(list) {
   const items = list.flatMap(r => (r.entry.inspiration || []).map(i => ({ ...i, r })));
-  if (!items.length) return emptyTab('No inspiration yet', 'When you save design posts, ReelShelf finds a few real projects that use the same idea and lists them here.');
+  if (!items.length) return emptyTab('No inspiration yet', 'When you save design posts, Unsavely finds a few real projects that use the same idea and lists them here.');
   return tabHead(`${items.length} projects`, 'to borrow ideas from.') + `<div class="insp">${items.map(i => `<div class="ic"><small>${esc(i.platform || hostOf(i.url))}, ${esc(i.by)}</small>${ext(i.url, i.title)}<p>${esc(i.borrow)}</p>
     <small>From <a href="#" data-id="${esc(i.r.id)}">${esc(i.r.entry.title)}</a></small></div>`).join('')}</div>`;
 }
@@ -544,7 +585,7 @@ function statusPill() {
 function render() {
   const started = state.reels.size > 0 || acctList().length > 0;
   renderAcctBtn();
-  if (state.settings?.demo && !$('#demoBar')) $('.top').insertAdjacentHTML('afterend', '<div class="demobar" id="demoBar" role="note"><b>Example library</b><span>Made-up notes that show what ReelShelf writes from saved reels. The creators are fictional.</span><a class="btn small" href="' + esc(state.settings.repo || '/welcome/') + '" target="_blank" rel="noopener noreferrer">Get ReelShelf</a></div>');
+  if (state.settings?.demo && !$('#demoBar')) $('.top').insertAdjacentHTML('afterend', '<div class="demobar" id="demoBar" role="note"><b>Example library</b><span>Made-up notes that show what Unsavely writes from saved reels. The creators are fictional.</span><a class="btn small" href="' + esc(state.settings.repo || '/welcome/') + '" target="_blank" rel="noopener noreferrer">Get Unsavely</a></div>');
   $('#tabs').hidden = !started; $('#openAdd').hidden = !started || !!state.settings?.demo;
   if (!started && state.view !== 'library') state.view = 'library';
   state.pick ??= freshPick();
@@ -608,7 +649,8 @@ function bindView() {
   $('#main').querySelectorAll('[data-back]').forEach(b => { b.onclick = () => turn(() => {
     if (state.adding && state.step <= 1) { state.adding = false; state.step = null; state.view = 'accounts'; } else state.step = state.step ? state.step - 1 : null;
     render(); }); });
-  const rk = $('#riskAck'); if (rk) rk.onchange = () => { localStorage.setItem('rs.riskAck', rk.checked ? '1' : '0'); const nx = $('#main [data-next="2"]'); if (nx) nx.disabled = !rk.checked; };
+  const rk = $('#riskAck'); if (rk) rk.onchange = () => { localStorage.setItem(riskKey(rk.dataset.risk), rk.checked ? '1' : '0'); const nx = $('#main [data-next="2"]'); if (nx) nx.disabled = !rk.checked; };
+  $('#main').querySelectorAll('[data-platform]').forEach(b => { b.onclick = () => { state.platform = b.dataset.platform; localStorage.setItem('rs.platform', state.platform); state.check = null; render(); }; });
   $('#main').querySelectorAll('[data-next]').forEach(b => { b.onclick = () => turn(() => { state.step = +b.dataset.next; render(); }); });
   bindEngine($('#main'));
   $('#main').querySelectorAll('[data-amount]').forEach(b => {
@@ -727,7 +769,7 @@ function openReader(id) {
   const frames = (e.key_frames || []).length > 1 ? `<div class="strip">${e.key_frames.slice(0, 4).map(f => `<img alt="" loading="lazy" src="${mediaSrc(r, f)}">`).join('')}</div>` : '';
   $('#readerBody').innerHTML = `<div class="reader-grid">
     <aside class="reader-media">${device(r, 'big')}
-      <div class="reader-actions">${href(r.url) ? `<a class="btn" href="${href(r.url)}" target="_blank" rel="noopener noreferrer">Watch on Instagram</a>` : ''}<button class="btn ghost" id="copyNote" type="button">Copy note</button></div>
+      <div class="reader-actions">${href(r.url) ? `<a class="btn" href="${href(r.url)}" target="_blank" rel="noopener noreferrer">${openLabel(r.url)}</a>` : ''}<button class="btn ghost" id="copyNote" type="button">Copy note</button></div>
       ${frames}</aside>
     <div class="prose">
       <h1>${esc(e.title)}</h1><p class="one">${esc(e.one_line)}</p>
@@ -857,9 +899,9 @@ const val = id => { const el = document.getElementById(id); return el ? (el.type
 function connectForm(prefix) {
   const st = state.settings || {};
   return `<div class="form-grid">
-      <label class="field"><span>Browser you use for Instagram</span><select id="${prefix}Browser">${(st.browsers || ['chrome']).map(b => `<option value="${b}"${b === st.cookiesFromBrowser ? ' selected' : ''}>${BROWSER_LABEL[b] || b}</option>`).join('')}</select></label>
-        <label class="field" id="${prefix}ProfWrap" hidden><span>Browser profile</span><select id="${prefix}Profile"></select><small>Each profile can be logged in to a different Instagram account.</small></label>
-    ${field(prefix + 'User', 'Instagram username', state.adding ? '' : curAcct()?.handle || st.instagramUser, { placeholder: 'yourname' })}
+      <label class="field"><span>Browser you use for ${PLAT[platform()].name}</span><select id="${prefix}Browser">${(st.browsers || ['chrome']).map(b => `<option value="${b}"${b === st.cookiesFromBrowser ? ' selected' : ''}>${BROWSER_LABEL[b] || b}</option>`).join('')}</select></label>
+        <label class="field" id="${prefix}ProfWrap" hidden><span>Browser profile</span><select id="${prefix}Profile"></select><small>Each profile can be logged in to a different ${PLAT[platform()].name} account.</small></label>
+    ${field(prefix + 'User', `${PLAT[platform()].name} username`, state.adding || platform() !== (curAcct()?.platform || 'instagram') ? '' : curAcct()?.handle || st.instagramUser, { placeholder: 'yourname' })}
     </div>
     <div class="btns">${prefix === 'start' ? '' : '<a class="btn ghost" href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer">Open Instagram</a>'}
       <button class="btn" data-check="${prefix}" type="button">Check connection</button></div>
@@ -869,14 +911,14 @@ function checkText() {
   const c = state.check;
   if (!c) return '';
   if (c.busy) return '<span class="spin"></span> Checking. This can take a few seconds…';
-  return c.ok ? `<span class="ok">✓ Logged in as @${esc(c.handle)}${c.fullName ? ` (${esc(c.fullName)})` : ''}.</span> ReelShelf can read this account's saved posts.`
-    : `<span class="bad">✗ ${esc(c.error)}</span>${/log in|logged in|login/i.test(c.error) ? ' <a class="btn ghost small" href="https://www.instagram.com/accounts/login/" target="_blank" rel="noopener noreferrer">Open Instagram to log in</a>' : ''}`;
+  return c.ok ? `<span class="ok">✓ Logged in as @${esc(c.handle)}${c.fullName ? ` (${esc(c.fullName)})` : ''}.</span> Unsavely can read this account's ${PLAT[c.platform || platform()].saved}.`
+    : `<span class="bad">✗ ${esc(c.error)}</span>${/log in|logged in|login/i.test(c.error) ? ` <a class="btn ghost small" href="${PLAT[c.platform || platform()].login}" target="_blank" rel="noopener noreferrer">Open ${PLAT[c.platform || platform()].name} to log in</a>` : ''}`;
 }
 async function runCheck(prefix) {
   state.check = { busy: true }; updateCheck(prefix);
   try {
-    const spec = { handle: val(prefix + 'User').replace(/^@/, ''), browser: val(prefix + 'Browser'), profile: ($('#' + prefix + 'ProfWrap')?.hidden ? '' : val(prefix + 'Profile')) || null };
-    state.check = { ...(await api('/api/instagram/check', { method: 'POST', body: JSON.stringify(spec) })), browser: spec.browser, profile: spec.profile };
+    const spec = { platform: prefix === 'start' ? platform() : curAcct()?.platform || 'instagram', handle: val(prefix + 'User').replace(/^@/, ''), browser: val(prefix + 'Browser'), profile: ($('#' + prefix + 'ProfWrap')?.hidden ? '' : val(prefix + 'Profile')) || null };
+    state.check = { ...(await api('/api/instagram/check', { method: 'POST', body: JSON.stringify(spec) })), browser: spec.browser, profile: spec.profile, platform: spec.platform };
   } catch (e) { state.check = { ok: false, error: e.message }; }
   updateCheck(prefix);
   if (prefix === 'start') { render(); loadProfiles('start'); }
@@ -912,7 +954,7 @@ async function recheckSkipped() {
 }
 async function loadTools() {
   try { const s = await api('/api/status'); state.tools = s.tools || {}; state.engine = s.engine || null; if (s.settings) state.settings = { ...state.settings, ...s.settings }; }
-  catch { state.tools = {}; state.engine = { mode: state.settings?.llm || 'claude', ready: false, error: 'ReelShelf could not check this computer. Is it still running?' }; }
+  catch { state.tools = {}; state.engine = { mode: state.settings?.llm || 'claude', ready: false, error: 'Unsavely could not check this computer. Is it still running?' }; }
   if ($('#settings').open && settingsSec === 'system') renderSettings(); else if (state.step === 0) render();
 }
 // A gentle 3D tilt that follows the pointer on library cards (mouse only, off with reduced motion).
@@ -948,14 +990,14 @@ function renderSettings() {
       <div class="btns"><button class="btn ghost" type="button" data-recheck>Check ${sk} again</button></div>` : ''}`;
     },
     instagram: () => `<h3>Instagram</h3>
-      <p class="hint">ReelShelf uses the Instagram login already in your browser on this computer. It never asks for, sees or stores your Instagram password.</p>
+      <p class="hint">Unsavely uses the Instagram login already in your browser on this computer. It never asks for, sees or stores your Instagram password.</p>
       ${curAcct() ? `<div class="acct-now">${acctMono(curAcct())}<div><b>@${esc(curAcct().handle)}</b><small>Read through ${esc(BROWSER_LABEL[curAcct().browser] || curAcct().browser)}${curAcct().profile ? `, profile ${esc(curAcct().profile)}` : ''}. ${curAcct().status === 'draft' ? 'Draft: nothing runs.' : 'Running.'}</small></div>
         <span class="btns"><button class="btn ghost small" type="button" data-goto-accounts>All accounts</button><button class="btn ghost small" type="button" data-add-account>Add account</button></span></div>
       <h3>Change how @${esc(curAcct().handle)} is read</h3><p class="hint">If you moved this account to another browser or Chrome profile, check it here.</p>` : ''}
       ${connectForm('set')}${settingsLoginNote()}
       <h3>Keep in sync</h3>
       <label class="field"><span>Check for new saved posts</span><select id="setSync">${[[0, 'Never (manual only)'], [1, 'Every hour'], [3, 'Every 3 hours'], [6, 'Every 6 hours'], [12, 'Every 12 hours'], [24, 'Once a day']].map(([v, l]) => `<option value="${v}"${Number(st.autoSyncHours) === v ? ' selected' : ''}>${l}</option>`).join('')}</select>
-        <small>While this computer is on and ReelShelf is running. ${state.sync?.lastSyncAt ? `Last checked ${new Date(state.sync.lastSyncAt).toLocaleString()}.` : ''}</small></label>
+        <small>While this computer is on and Unsavely is running. ${state.sync?.lastSyncAt ? `Last checked ${new Date(state.sync.lastSyncAt).toLocaleString()}.` : ''}</small></label>
       <div class="btns"><button class="btn" data-save="instagram" type="button">Save</button><button class="btn ghost" id="setImportAll" type="button">Choose saves to read</button></div>`,
     digest: () => `<h3>Daily digest</h3>
       <p class="hint">Every morning, one message with each post that finished since the last digest: its one-line takeaway, the creator, the link to the post and every tool, video or article it mentions.</p>
@@ -993,12 +1035,12 @@ function renderSettings() {
         <ol><li>Save reels and posts in the Instagram app, as you do now.</li>
         <li>This computer checks your Saved list ${Number(st.autoSyncHours) ? `every ${st.autoSyncHours} hour${st.autoSyncHours == 1 ? '' : 's'}` : '(turn on <em>Keep in sync</em> under Instagram)'} and processes anything new.</li>
         <li>Read the results on your phone in the <b>daily digest</b> on Slack or email (set it up under Daily digest). Every item links to the post and to each resource.</li></ol>
-        <p class="hint">Needs this computer switched on with ReelShelf running. Nothing to install on the phone.</p></div>
-      <div class="option"><b>Also possible: the full library on your phone, and “Share → ReelShelf”</b>
+        <p class="hint">Needs this computer switched on with Unsavely running. Nothing to install on the phone.</p></div>
+      <div class="option"><b>Also possible: the full library on your phone, and “Share → Unsavely”</b>
         <ol><li>Install <a href="https://tailscale.com/download" target="_blank" rel="noopener noreferrer">Tailscale ↗</a> (free) on this computer and on your phone, signed in to the same account.</li>
-        <li>On this computer, in the ReelShelf folder: set <code>HOST=0.0.0.0</code> and a long random <code>ACCESS_TOKEN</code> in <code>.env</code>, restart, then run <code>tailscale serve ${location.port || 4747}</code>.</li>
+        <li>On this computer, in the Unsavely folder: set <code>HOST=0.0.0.0</code> and a long random <code>ACCESS_TOKEN</code> in <code>.env</code>, restart, then run <code>tailscale serve ${location.port || 4747}</code>.</li>
         <li>On the phone, open the https address Tailscale shows, followed by <code>/login?token=YOUR_TOKEN</code>, in Chrome.</li>
-        <li>Chrome menu (⋮) → <b>Install app</b>. ReelShelf now appears in Instagram's <b>Share</b> sheet: Share → ReelShelf adds that reel and it is summarised automatically.</li></ol>
+        <li>Chrome menu (⋮) → <b>Install app</b>. Unsavely now appears in Instagram's <b>Share</b> sheet: Share → Unsavely adds that reel and it is summarised automatically.</li></ol>
         <p class="hint">Only your own devices can reach it. Never open it to the public internet.</p></div>`,
     system: () => `<h3>AI engine</h3>${enginePanel()}<p class="hint"><button class="link" id="recheck" type="button">Check again</button></p>
       <h3>Components</h3><ul class="checks" id="sysChecks"><li><span>Checking…</span></li></ul>

@@ -1,5 +1,5 @@
-// Reads an account's Instagram Saved list with gallery-dl, using the Instagram login already in a browser on
-// this machine. ReelShelf never sees or stores an Instagram password.
+// Reads an account's saved list (Instagram here; X in x.mjs, Reddit in reddit.mjs) with gallery-dl, using the Instagram login already in a browser on
+// this machine. Unsavely never sees or stores an Instagram password.
 //   check(spec)                  which Instagram account is that browser (profile) logged in as? Is it the one asked for?
 //   sync(account, { mode, ... }) read the Saved list and queue posts:
 //       recent    the newest 48 (auto-sync)          newest N   the N most recently saved
@@ -7,14 +7,15 @@
 //       browse N  list only, for picking by hand     pick       queue the posts chosen in the picker
 // Safety: every listing also reads which account the browser session belongs to. If it is not this account,
 // nothing from that listing is kept, so one account's saves can never land in another account's library.
-import { spawn } from 'node:child_process';
 import { EventEmitter } from 'node:events';
-import { mkdirSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs';
+import { mkdirSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { randomBytes } from 'node:crypto';
 import { config, paths } from './config.mjs';
 import * as store from './db.mjs';
 import * as accounts from './accounts.mjs';
+import { runGallery, where, browserName } from './gallery.mjs';
+import * as xsrc from './x.mjs';
+import * as reddit from './reddit.mjs';
 
 export const syncEvents = new EventEmitter();
 const RECENT = 48; // auto-sync looks at this many of the newest saves
@@ -32,10 +33,6 @@ const emit = id => syncEvents.emit('sync', syncState(id));
 // so the media type comes from the items themselves.
 const FIELDS = ['post_shortcode', 'num', 'extension', 'type', 'username', 'fullname!j', 'post_date', 'description!j', 'likes', 'display_url'];
 const savedUrl = handle => `https://www.instagram.com/${handle}/saved/all-posts/`;
-const browserName = b => ({ chrome: 'Chrome', brave: 'Brave', edge: 'Edge', firefox: 'Firefox', safari: 'Safari', chromium: 'Chromium', opera: 'Opera', vivaldi: 'Vivaldi' }[b] || b);
-const profileName = s => s.profileName || accounts.browserProfiles(s.browser).find(p => p.dir === s.profile)?.name || s.profile;
-const where = s => `${browserName(s.browser)}${s.profile ? ` (profile "${profileName(s)}")` : ''}`;
-
 function friendly(stderr, s) {
   const b = where(s);
   stderr = String(stderr).split('\n').filter(l => !/\[cookies\]\[info\]/.test(l)).join('\n');
@@ -51,33 +48,15 @@ function friendly(stderr, s) {
   return (stderr.trim().split('\n').filter(l => /error/i.test(l)).pop() || stderr.trim().split('\n').pop() || 'gallery-dl failed').slice(0, 300);
 }
 
-// Run gallery-dl with the browser's Instagram cookies, and report which Instagram user id that session is.
-// The exported cookie file is private to this user and deleted at once; only the user id is read from it.
-function gallery(s, args, onLine) {
-  mkdirSync(config.dataDir, { recursive: true, mode: 0o700 });
-  const tmp = join(config.dataDir, `.who-${randomBytes(6).toString('hex')}.txt`);
-  return new Promise((resolve, reject) => {
-    const p = spawn(config.gallerydl, ['--cookies-from-browser', accounts.cookieSpec(s, true), '--cookies-export', tmp, ...args], { stdio: ['ignore', 'pipe', 'pipe'] });
-    let buf = '', out = '', err = '';
-    p.stdout.on('data', d => {
-      if (!onLine) { out += d; return; }
-      buf += d; let i;
-      while ((i = buf.indexOf('\n')) >= 0) { onLine(buf.slice(0, i)); buf = buf.slice(i + 1); }
-    });
-    p.stderr.on('data', d => { err += d; if (err.length > 20000) err = err.slice(-20000); });
-    p.on('error', e => { rmSync(tmp, { force: true }); reject(new Error(friendly(e.code === 'ENOENT' ? 'ENOENT' : e.message, s))); });
-    p.on('close', code => {
-      let viewer = null;
-      try { viewer = (readFileSync(tmp, 'utf8').match(/\tds_user_id\t(\d+)/) || [])[1] || null; } catch {}
-      rmSync(tmp, { force: true });
-      if (buf && onLine) onLine(buf);
-      resolve({ code, out, err, viewer });
-    });
-  });
-}
+const gallery = (s, args, onLine) => runGallery({ ...s, platform: 'instagram' }, args, onLine, { describe: friendly });
 
 // Is the browser (profile) logged in, and as which account? One request: the profile page of the handle asked for.
-export async function check(s) {
+// Which account is that browser logged in as, on the site the account is on?
+export function check(s) {
+  const p = accounts.platformOf(s);
+  return p === 'x' ? xsrc.check(s) : p === 'reddit' ? reddit.check(s) : igCheck(s);
+}
+async function igCheck(s) {
   if (!accounts.HANDLE.test(s.handle || '')) return { ok: false, error: 'Enter the Instagram username, like yourname.' };
   let r;
   // The profile picture "post" carries the account's id and name; nothing is downloaded.
@@ -91,7 +70,7 @@ export async function check(s) {
   const igId = String(user.pk || user.id);
   if (igId !== r.viewer)
     return { ok: false, wrongAccount: true, error: `${where(s)} is logged in to a different Instagram account, not @${user.username}. Log in there as @${user.username}, or choose the browser profile where @${user.username} is logged in.` };
-  const existing = accounts.all().find(a => a.ig_id === igId || a.handle.toLowerCase() === user.username.toLowerCase());
+  const existing = accounts.all().find(a => a.platform === 'instagram' && (a.ig_id === igId || a.handle.toLowerCase() === user.username.toLowerCase()));
   return { ok: true, handle: user.username, igId, fullName: user.full_name || '', existing: existing?.id ?? null };
 }
 
@@ -145,8 +124,9 @@ export function remember(a, posts) {
   posts.forEach((p, i) => {
     p.sk = sks[i];
     // A single video goes to yt-dlp and is transcribed. Photos and carousels (several items) are read slide by slide.
-    p.media = p.items === 1 && p.videos === 1 ? 'video' : 'images';
-    p.url = `https://www.instagram.com/${p.type === 'reel' ? 'reel' : 'p'}/${p.id}/`;
+    // X and Reddit listings arrive with their own address and media type ('text' for posts that are only words).
+    p.media = p.media || (p.items === 1 && p.videos === 1 ? 'video' : 'images');
+    p.url = p.url || `https://www.instagram.com/${p.type === 'reel' ? 'reel' : 'p'}/${p.id}/`;
     up.run(a.id, p.id, p.sk, p.url, p.caption, p.fullname || p.username, p.username, p.date, p.media, p.likes, p.thumb ?? null);
     if (p.likes != null) store.setLikes(a.id, p.id, p.likes);
   });
@@ -192,7 +172,8 @@ export async function sync(accountId, { mode = 'recent', limit = 0, codes = [] }
         acct = accounts.update(a.id, { ig_id: c.igId, full_name: c.fullName });
       }
       const listLimit = mode === 'recent' ? RECENT : mode === 'newest' ? limit : mode === 'browse' ? Math.min(Math.max(limit, 1), 5000) : 0;
-      const posts = await listSaved(acct, listLimit, n => { s.found = n; if (Date.now() - lastEmit > 700) { lastEmit = Date.now(); emit(a.id); } });
+      const lister = acct.platform === 'x' ? xsrc.list : acct.platform === 'reddit' ? reddit.list : listSaved;
+      const posts = await lister(acct, listLimit, n => { s.found = n; if (Date.now() - lastEmit > 700) { lastEmit = Date.now(); emit(a.id); } });
       remember(acct, posts);
       let pick = [];
       if (mode === 'recent' || mode === 'newest' || mode === 'all') pick = posts.map(catalogRow);

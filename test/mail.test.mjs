@@ -5,7 +5,7 @@ import { buildMessage } from '../server/mail.mjs';
 test('buildMessage makes a multipart email with text and HTML, and keeps headers on one line', () => {
   const m = buildMessage({ from: 'me@example.com', to: ['a@example.com', 'b@example.com'], subject: 'Digest\r\nBcc: evil@example.com', text: 'héllo', html: '<p>hi</p>' });
   const [head, body] = m.split('\r\n\r\n');
-  assert.match(head, /^From: ReelShelf <me@example\.com>/m);
+  assert.match(head, /^From: Unsavely <me@example\.com>/m);
   assert.match(head, /^To: a@example\.com, b@example\.com$/m);
   assert.doesNotMatch(head, /^Bcc:/m, 'no header injection through the subject');
   assert.match(head, /multipart\/alternative/);
