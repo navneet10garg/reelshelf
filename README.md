@@ -2,7 +2,7 @@
 
 **Turn what you save on Instagram, X and Reddit into a library you can actually use.**
 
-Website: https://navneet10garg.github.io/reelshelf/?utm_source=github&utm_medium=readme&utm_campaign=launch
+Website: https://navneet10garg.github.io/unsavely/?utm_source=github&utm_medium=readme&utm_campaign=launch
 
 You save recipes, workouts, travel spots, money tips, design references and "5 books you must read", and never go back. Unsavely works through your whole Saved list and keeps what's worth keeping:
 
@@ -77,10 +77,10 @@ npm run setup -- --free   # installs Ollama, downloads the Qwen 2.5 7B model (~5
 
    ```sh
    # Free: open-source models on your Mac, no account or subscription
-   curl -fsSL https://raw.githubusercontent.com/navneet10garg/reelshelf/main/scripts/install.sh | sh -s -- --free
+   curl -fsSL https://raw.githubusercontent.com/navneet10garg/unsavely/main/scripts/install.sh | sh -s -- --free
 
    # With Claude: sharper notes, uses the Claude plan you already have (install Claude Code first)
-   curl -fsSL https://raw.githubusercontent.com/navneet10garg/reelshelf/main/scripts/install.sh | sh
+   curl -fsSL https://raw.githubusercontent.com/navneet10garg/unsavely/main/scripts/install.sh | sh
    ```
 
 3. Wait while it installs (the first time takes 10 to 30 minutes, mostly downloads). Your browser opens Unsavely when it is done.
@@ -93,7 +93,7 @@ The app then walks you through five short steps: choose free or Claude, log in t
 ## Quick start (developers)
 
 ```sh
-git clone https://github.com/navneet10garg/reelshelf.git && cd reelshelf
+git clone https://github.com/navneet10garg/unsavely.git && cd reelshelf
 npm run setup      # add -- --free for local models; yt-dlp, gallery-dl, ffmpeg, whisper.cpp, speech model, Python env
 npm start          # http://127.0.0.1:4747
 ```

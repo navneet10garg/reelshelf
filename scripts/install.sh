@@ -1,12 +1,12 @@
 #!/bin/sh
 # Unsavely one-line installer for macOS.
-#   curl -fsSL https://raw.githubusercontent.com/navneet10garg/reelshelf/main/scripts/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/navneet10garg/unsavely/main/scripts/install.sh | sh
 # Free mode (no AI subscription):
-#   curl -fsSL https://raw.githubusercontent.com/navneet10garg/reelshelf/main/scripts/install.sh | sh -s -- --free
+#   curl -fsSL https://raw.githubusercontent.com/navneet10garg/unsavely/main/scripts/install.sh | sh -s -- --free
 # Safe to run again: it updates the copy in ~/reelshelf and skips anything already installed.
 set -eu
 
-REPO="${REELSHELF_REPO:-https://github.com/navneet10garg/reelshelf.git}"  # a fork: REELSHELF_REPO=https://github.com/you/reelshelf.git
+REPO="${REELSHELF_REPO:-https://github.com/navneet10garg/unsavely.git}"  # a fork: REELSHELF_REPO=https://github.com/you/unsavelf.git
 DIR="${REELSHELF_DIR:-$HOME/reelshelf}"
 PORT="${PORT:-4747}"
 FREE=""
