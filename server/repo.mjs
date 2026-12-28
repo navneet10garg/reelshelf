@@ -13,4 +13,4 @@ export const STATS_URL = /^[a-z0-9-]+$/.test(STATS_CODE) ? `https://${STATS_CODE
 const [, owner = '', name = ''] = REPO.match(/github\.com\/([^/]+)\/([^/]+)/) || [];
 export const SITE_URL = owner ? `https://${owner.toLowerCase()}.github.io/${name}/` : '';
 export const fillSite = (html, { stats = true } = {}) => html.replaceAll('{{REPO}}', REPO).replaceAll('{{INSTALL}}', INSTALL)
-  .replaceAll('{{STATS}}', stats ? STATS_URL : '');
+  .replaceAll('{{STATS}}', stats ? STATS_URL : '').replaceAll('{{SITE}}', SITE_URL);
