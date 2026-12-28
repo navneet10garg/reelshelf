@@ -11,3 +11,9 @@ models/*
 
 node_modules/
 .DS_Store
+
+# Release files made by scripts/release.mjs
+/dist/
+
+# Local test copies made by scripts/try.sh
+.try/

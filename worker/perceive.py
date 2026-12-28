@@ -11,6 +11,8 @@ For photo and carousel posts (<reel_dir>/images/ instead of a video) it writes:
   frames/NN_slide.jpg   each slide, resized
   palette.json          as above, per slide
   ocr.txt               the text on each slide, read on this machine with Apple Vision (macOS)
+
+With RS_OCR_FRAMES=1 (free mode, where a text-only model writes the entry) video frames get ocr.txt too.
 """
 import argparse
 import json
@@ -75,7 +77,13 @@ def mmss(s):
     return f"{int(s // 60):02d}:{int(s % 60):02d}"
 
 
+def has_audio(video):
+    return bool(sh("ffprobe", "-v", "error", "-select_streams", "a", "-show_entries", "stream=index", "-of", "csv=p=0", video).strip())
+
+
 def transcribe(video, models, work):
+    if not has_audio(video):
+        return "(no audio track)"
     wav = os.path.join(work, "audio16k.wav")
     sh("ffmpeg", "-y", "-v", "error", "-i", video, "-vn", "-ar", "16000", "-ac", "1", wav)
     model = os.path.join(models, "ggml-large-v3-turbo.bin")
@@ -184,6 +192,14 @@ def main():
     top = sorted(overall.items(), key=lambda kv: -kv[1])[:10]
     json.dump({"overall": [h for h, _ in top], "frames": per_frame},
               open(os.path.join(a.reel_dir, "palette.json"), "w"), indent=1)
+
+    if os.environ.get("RS_OCR_FRAMES") == "1":
+        texts = []
+        for f in per_frame:
+            t = ocr(os.path.join(frames_dir, f["frame"])).strip()
+            if t:
+                texts.append(f"--- {f['frame']} ---\n{t}")
+        open(os.path.join(a.reel_dir, "ocr.txt"), "w").write("\n\n".join(texts) + "\n")
 
     text = transcribe(video, a.models, a.reel_dir)
     open(os.path.join(a.reel_dir, "transcript.txt"), "w").write(text + "\n")

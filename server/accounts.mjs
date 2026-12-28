@@ -1,0 +1,114 @@
+// Instagram accounts. Each one has its own library, Saved-list copy, topics and automation.
+//   current()            the account the app is showing (and the one new links go to)
+//   create / switchTo    connect another account and open its (empty) library
+//   setStatus            'running' (auto-sync and processing on) or 'draft' (kept as is, nothing runs)
+//   wipe                 clear an account's library from this computer: notes, frames, thumbnails, Saved-list copy
+import { readFileSync, existsSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { homedir } from 'node:os';
+import { config, paths } from './config.mjs';
+import { db } from './db.mjs';
+import { getState, setState } from './settings.mjs';
+import { checkInterests } from './interests.mjs';
+
+export const HANDLE = /^[A-Za-z0-9._]{1,30}$/;
+const row = a => a && { ...a, interests: a.interests ? JSON.parse(a.interests) : null };
+export const all = () => db.prepare('SELECT * FROM accounts ORDER BY id').all().map(row);
+export const get = id => row(db.prepare('SELECT * FROM accounts WHERE id = ?').get(id));
+export const byHandle = h => row(db.prepare('SELECT * FROM accounts WHERE lower(handle) = lower(?)').get(h));
+export const running = () => db.prepare(`SELECT id FROM accounts WHERE status = 'running'`).all().map(a => a.id);
+
+export function current() {
+  const id = getState('currentAccount');
+  return (id && get(id)) || all()[0] || null;
+}
+// Older code reads config.instagramUser / config.cookiesFromBrowser: keep them pointing at the open account.
+function mirror(a) { config.instagramUser = a?.handle || ''; config.cookiesFromBrowser = a?.browser || config.cookiesFromBrowser; }
+export function switchTo(id) {
+  const a = get(id);
+  if (!a) throw Object.assign(new Error('No such account'), { code: 404 });
+  setState('currentAccount', a.id);
+  mirror(a);
+  return a;
+}
+
+export function create({ handle, igId, fullName, browser, profile }) {
+  const r = db.prepare('INSERT INTO accounts (handle, ig_id, full_name, browser, profile, interests) VALUES (?, ?, ?, ?, ?, ?)')
+    .run(handle, igId || null, fullName || null, browser || 'chrome', profile || null, null);
+  return get(Number(r.lastInsertRowid));
+}
+const FIELDS = new Set(['ig_id', 'full_name', 'browser', 'profile', 'status', 'last_sync_at']);
+export function update(id, fields) {
+  const keys = Object.keys(fields).filter(k => FIELDS.has(k));
+  if (keys.length) db.prepare(`UPDATE accounts SET ${keys.map(k => `${k} = ?`).join(', ')} WHERE id = ?`).run(...keys.map(k => fields[k] ?? null), id);
+  if (getState('currentAccount') === id || current()?.id === id) mirror(get(id));
+  return get(id);
+}
+export function setStatus(id, status) {
+  if (!['running', 'draft'].includes(status)) throw Object.assign(new Error('status must be running or draft'), { code: 400 });
+  return update(id, { status });
+}
+export function setInterests(id, list) {
+  const err = checkInterests(list);
+  if (err) throw Object.assign(new Error(err), { code: 400 });
+  db.prepare('UPDATE accounts SET interests = ? WHERE id = ?').run(JSON.stringify(list), id);
+}
+// An account's topics; a library that has never chosen any uses the app-wide list.
+export const interestsOf = id => get(id)?.interests ?? config.interests;
+
+// Everything ReelShelf kept for one account. busy: ids being worked on right now (they are left for the worker to drop).
+export function wipe(id, { busy = [] } = {}) {
+  const ids = db.prepare('SELECT id FROM reels WHERE account = ?').all(id).map(r => r.id).filter(x => !busy.includes(x));
+  for (const r of ids) {
+    rmSync(join(paths.media, r), { recursive: true, force: true });
+    rmSync(join(paths.work, r), { recursive: true, force: true });
+  }
+  db.prepare(`DELETE FROM reels WHERE account = ? ${busy.length ? `AND id NOT IN (${busy.map(() => '?').join(',')})` : ''}`).run(id, ...busy);
+  db.prepare('DELETE FROM saved WHERE account = ?').run(id);
+  rmSync(join(paths.thumbs, String(id)), { recursive: true, force: true });
+  setState(`persona:${id}`, null);
+  db.prepare('UPDATE accounts SET last_sync_at = NULL WHERE id = ?').run(id);
+  return ids.length;
+}
+export function remove(id, opts) {
+  const n = wipe(id, opts);
+  db.prepare('DELETE FROM accounts WHERE id = ?').run(id);
+  if (getState('currentAccount') === id) { setState('currentAccount', null); mirror(current()); }
+  return n;
+}
+
+// gallery-dl / yt-dlp --cookies-from-browser value for this account: browser[/domain][:profile].
+export const cookieSpec = (a, domain = false) => `${a.browser}${domain ? '/.instagram.com' : ''}${a.profile ? `:${a.profile}` : ''}`;
+
+// Browser profiles on this Mac (Chrome-family keeps a list in "Local State"). Only folder and display name are read.
+const PROFILE_HOME = {
+  chrome: 'Google/Chrome', chromium: 'Chromium', brave: 'BraveSoftware/Brave-Browser', edge: 'Microsoft Edge', vivaldi: 'Vivaldi',
+};
+export function browserProfiles(browser) {
+  const base = PROFILE_HOME[browser];
+  if (!base) return [];
+  const file = join(homedir(), 'Library', 'Application Support', base, 'Local State');
+  try {
+    const cache = JSON.parse(readFileSync(file, 'utf8')).profile?.info_cache || {};
+    return Object.entries(cache).map(([dir, v]) => ({ dir, name: String(v?.name || dir).slice(0, 60) })).filter(p => /^[\w .-]{1,60}$/.test(p.dir));
+  } catch { return []; }
+}
+export const PROFILE_DIR = /^[\w .-]{1,60}$/;
+
+// First run after upgrading: the single library that existed becomes the first account.
+export function migrate() {
+  const orphans = db.prepare('SELECT COUNT(*) n FROM reels WHERE account IS NULL').get().n;
+  let first = all()[0];
+  if (!first && (config.instagramUser || orphans)) {
+    const handle = HANDLE.test(config.instagramUser || '') ? config.instagramUser : 'my_library';
+    first = create({ handle, browser: config.cookiesFromBrowser });
+    if (config.interests?.length) setInterests(first.id, config.interests);
+    const last = getState('lastSyncAt');
+    if (last) update(first.id, { last_sync_at: last });
+    const persona = getState('persona');
+    if (persona) setState(`persona:${first.id}`, persona);
+  }
+  if (orphans && first) db.prepare('UPDATE reels SET account = ?, code = COALESCE(code, id), prio = COALESCE(prio, -rowid) WHERE account IS NULL').run(first.id);
+  mirror(current());
+}
+export const hasThumbDir = id => existsSync(join(paths.thumbs, String(id)));

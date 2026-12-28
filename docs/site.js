@@ -1,0 +1,105 @@
+'use strict';
+// ReelShelf website. One orchestrated moment (the pinned story), everything else only reveals once.
+// No third-party scripts, no tracking, no inline styles.
+(() => {
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+
+  // Nav turns to glass once the page moves.
+  const nav = $('#nav');
+  const onNav = () => nav.classList.toggle('solid', scrollY > 40);
+  addEventListener('scroll', onNav, { passive: true }); onNav();
+
+  // 1. The story: the section is five screens tall; the phone stays pinned while scroll picks the frame.
+  const story = $('.story'), heads = $$('.heads > .stack'), ticks = $$('.ticks li');
+  const FRAMES = heads.length;
+  let shown = -1;
+  function frame() {
+    const r = story.getBoundingClientRect(), span = r.height - innerHeight;
+    const p = span > 0 ? Math.min(1, Math.max(0, -r.top / span)) : 0;
+    const s = Math.min(FRAMES - 1, Math.floor(p * FRAMES * 0.999));
+    if (s === shown) return;
+    shown = s; story.dataset.s = s;
+    heads.forEach((h, i) => { h.classList.toggle('on', i === s); h.setAttribute('aria-hidden', i !== s); });
+    ticks.forEach((t, i) => t.classList.toggle('on', i <= s));
+  }
+  let ticking = false;
+  addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(() => { ticking = false; frame(); }); } }, { passive: true });
+  addEventListener('resize', frame);
+  frame();
+  // Clicking a tick jumps to that frame.
+  ticks.forEach((t, i) => t.addEventListener('click', () => {
+    const top = story.offsetTop + (story.offsetHeight - innerHeight) * (i + 0.5) / FRAMES;
+    scrollTo({ top, behavior: still.matches ? 'auto' : 'smooth' });
+  }));
+
+  // Reveal: fade and rise once, as sections arrive.
+  const targets = $$('.sec h2, .sec .lede, .steps li, .notecard, .lc, .persona, .compare .col, .duo-card, .install-card, .band h2, .journey, .art, .priv-head img');
+  targets.forEach(t => t.classList.add('rv'));
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
+  targets.forEach(t => io.observe(t));
+  // Siblings in a row arrive 70 ms apart, five at most.
+  ['.steps', '.shelfrow', '.compare', '.duo-grid'].forEach(sel => $$(sel).forEach(row => [...row.children].slice(0, 5).forEach((c, i) => c.style.setProperty('transition-delay', `${i * 70}ms`))));
+
+  // Background clips load and play only while on screen, and never when motion is reduced.
+  const vio = new IntersectionObserver(es => es.forEach(e => {
+    const v = e.target;
+    if (e.isIntersecting && !still.matches) { if (!v.src) v.src = v.dataset.src; v.play().catch(() => {}); } else v.pause();
+  }), { threshold: 0.1 });
+  $$('video[data-src]').forEach(v => vio.observe(v));
+
+  // 4. The note's callouts light up the part of the card they describe.
+  $$('.callouts li').forEach(li => {
+    const zone = document.getElementById(li.dataset.for); if (!zone) return;
+    zone.classList.add('zone');
+    const on = v => { li.classList.toggle('lit', v); zone.classList.toggle('lit', v); };
+    li.addEventListener('mouseenter', () => on(true)); li.addEventListener('mouseleave', () => on(false));
+  });
+
+  // 6. Who it's for: each person sees the kind of links their saves turn into.
+  const PEOPLE = [
+    ['“Every book a creator told me to read, in one list.”', [['g-book', 'The book', 'amazon.com/…'], ['g-mail', 'The essay that goes with it', 'substack.com/…'], ['g-video', 'The author interview', 'youtube.com/…']]],
+    ['“The recipe, written out, without pausing the reel ten times.”', [['g-link', 'Ingredients and steps', 'written out'], ['g-link', 'The full recipe', "creator's blog"], ['g-tag', 'The pan they used', "creator's link"]]],
+    ['“Every café and viewpoint from that Lisbon reel, on a map.”', [['g-link', 'The places, pinned', 'maps.google.com/…'], ['g-link', 'Where they stayed', 'booking link'], ['g-video', 'The full travel video', 'youtube.com/…']]],
+    ['“The workout, written down, with sets and reps when the coach says or shows them.”', [['g-link', 'The routine, step by step', 'written out'], ['g-book', 'The book the coach quoted', 'amazon.com/…'], ['g-link', 'The study behind it', 'journal link']]],
+    ['“The case the explainer was about, and the lecture behind it.”', [['g-link', 'The judgment or act', 'official source'], ['g-book', 'The textbook chapter', 'amazon.com/…'], ['g-video', 'The lecture', 'youtube.com/…']]],
+    ['“The Behance project behind the moodboard.”', [['g-palette', 'The original project', 'behance.net/…'], ['g-palette', 'The colours, as hex codes', '#2B5BE6 #F5C84C'], ['g-link', 'The typeface', 'foundry site']]],
+    ['“The app or repo from that tech reel, without hunting for it.”', [['g-link', 'The tool or repo', 'github.com/…'], ['g-video', 'The full talk', 'youtube.com/…'], ['g-mail', 'The newsletter issue', 'substack.com/…']]],
+    ['“The creator\'s code and their own link, so they still get credit.”', [['g-tag', 'Linen shirt, code SAVE15', "creator's link"], ['g-tag', 'Desk lamp', "from the creator's bio"], ['g-tag', 'Sunscreen, 20% off', "creator's link"]]],
+  ];
+  const pq = $('#pq'), pcards = $('#pcards'), tabs = $$('.people button');
+  function person(i) {
+    tabs.forEach((b, k) => b.setAttribute('aria-selected', k === i));
+    pq.textContent = PEOPLE[i][0];
+    pcards.replaceChildren(...PEOPLE[i][1].map(([g, b, s]) => {
+      const d = document.createElement('div'); d.className = 'pc';
+      const gl = document.createElement('span'); gl.className = `g ${g}`; gl.setAttribute('aria-hidden', 'true');
+      const bb = document.createElement('b'); bb.textContent = b;
+      const sm = document.createElement('small'); sm.textContent = s;
+      d.append(gl, bb, sm); return d;
+    }));
+  }
+  tabs.forEach((b, i) => { b.addEventListener('click', () => person(i)); b.addEventListener('mouseenter', () => person(i)); });
+  $('.people').addEventListener('keydown', e => {
+    const i = tabs.findIndex(b => b.getAttribute('aria-selected') === 'true');
+    const n = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? i - 1 : null;
+    if (n == null) return; e.preventDefault(); const k = (n + tabs.length) % tabs.length; person(k); tabs[k].focus();
+  });
+  person(0);
+
+  // 9. AI choice.
+  const seg = $$('.seg button');
+  seg.forEach(b => b.addEventListener('click', () => {
+    seg.forEach(x => x.setAttribute('aria-selected', x === b));
+    $$('.aipanel').forEach(p => { p.hidden = p.dataset.ai !== b.dataset.ai; });
+  }));
+
+  // Copy buttons: promo code and install command.
+  const toast = $('#toast'); let tt;
+  const say = t => { toast.textContent = t; toast.hidden = false; clearTimeout(tt); tt = setTimeout(() => { toast.hidden = true; }, 1800); };
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-copy], [data-copy-from]'); if (!b) return;
+    const text = b.dataset.copy || document.getElementById(b.dataset.copyFrom)?.textContent || '';
+    navigator.clipboard?.writeText(text).then(() => say(b.dataset.copy ? `Copied ${text}` : 'Copied. Paste it into Terminal.'), () => say(text));
+  });
+})();

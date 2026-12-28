@@ -28,9 +28,44 @@ CREATE INDEX IF NOT EXISTS reels_status ON reels(status);
 `);
 // Columns added after the first version.
 const have = new Set(db.prepare('PRAGMA table_info(reels)').all().map(c => c.name));
-for (const [col, type] of [['handle', 'TEXT'], ['kind', 'TEXT'], ['entry', 'TEXT'], ['skip_reason', 'TEXT'], ['attempts', 'INTEGER NOT NULL DEFAULT 0'], ['media', 'TEXT']]) {
+for (const [col, type] of [['handle', 'TEXT'], ['kind', 'TEXT'], ['entry', 'TEXT'], ['skip_reason', 'TEXT'], ['attempts', 'INTEGER NOT NULL DEFAULT 0'], ['media', 'TEXT'], ['likes', 'INTEGER'],
+  ['account', 'INTEGER'], ['code', 'TEXT'], ['prio', 'REAL']]) {
   if (!have.has(col)) db.exec(`ALTER TABLE reels ADD COLUMN ${col} ${type}`);
 }
+// Each Instagram account has its own library: reels.account points here. status 'running' keeps its
+// automation going (auto-sync and processing); 'draft' keeps the library as it is, with nothing running.
+// ig_id is Instagram's numeric id for the handle: every sync checks the browser is logged in as that account.
+db.exec(`
+CREATE TABLE IF NOT EXISTS accounts (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  handle      TEXT NOT NULL UNIQUE,
+  ig_id       TEXT,
+  full_name   TEXT,
+  browser     TEXT NOT NULL DEFAULT 'chrome',
+  profile     TEXT,
+  status      TEXT NOT NULL DEFAULT 'running',
+  interests   TEXT,
+  last_sync_at TEXT,
+  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now'))
+);
+-- The Saved list as last read, for picking posts by hand. sk: higher = saved more recently.
+CREATE TABLE IF NOT EXISTS saved (
+  account   INTEGER NOT NULL,
+  code      TEXT NOT NULL,
+  sk        REAL NOT NULL,
+  url       TEXT NOT NULL,
+  caption   TEXT,
+  creator   TEXT,
+  handle    TEXT,
+  date      TEXT,
+  media     TEXT,
+  likes     INTEGER,
+  thumb     TEXT,
+  listed_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
+  PRIMARY KEY (account, code)
+);
+CREATE INDEX IF NOT EXISTS reels_account ON reels(account, status);
+`);
 // One row per digest that was delivered; the latest period_end is where the next digest starts.
 db.exec(`
 CREATE TABLE IF NOT EXISTS digests (
@@ -61,26 +96,49 @@ export function update(id, fields) {
 export const get = id => db.prepare('SELECT * FROM reels WHERE id = ?').get(id);
 // Next reel waiting for a stage. Newest saves first (they were added in Saved-list order).
 export const nextFor = stage => db.prepare(`SELECT * FROM reels WHERE status = 'queued' AND COALESCE(step, 'triage') = ? ORDER BY rowid LIMIT 1`).get(stage);
-export const insert = (id, url) => db.prepare('INSERT OR IGNORE INTO reels (id, url, step) VALUES (?, ?, ?)').run(id, url, 'triage').changes > 0;
+// The same post can be saved by two of your accounts, so the row id gets the account number when needed.
+export const findCode = (account, code) => db.prepare('SELECT * FROM reels WHERE account = ? AND COALESCE(code, id) = ?').get(account, code);
+const freeId = (account, code) => (db.prepare('SELECT 1 FROM reels WHERE id = ?').get(code) ? `${code}-a${account}` : code);
+const topPrio = account => (db.prepare('SELECT MAX(prio) m FROM reels WHERE account = ?').get(account)?.m ?? 0);
+// A link pasted by hand goes to the front of that account's queue.
+export function insert(code, url, account) {
+  if (findCode(account, code)) return false;
+  db.prepare('INSERT INTO reels (id, url, step, account, code, prio) VALUES (?, ?, ?, ?, ?, ?)').run(freeId(account, code), url, 'triage', account, code, topPrio(account) + 1);
+  return true;
+}
 // From the Saved-list import, which already knows the caption and creator.
-export const insertSaved = r => db.prepare(`INSERT OR IGNORE INTO reels (id, url, step, caption, creator, handle, upload_date, media)
-  VALUES (?, ?, 'triage', ?, ?, ?, ?, ?)`).run(r.id, r.url, r.caption ?? '', r.creator || null, r.handle || null, r.upload_date || null, r.media || null).changes > 0;
+export function insertSaved(r) {
+  if (findCode(r.account, r.code)) return false;
+  db.prepare(`INSERT INTO reels (id, url, step, caption, creator, handle, upload_date, media, likes, account, code, prio)
+    VALUES (?, ?, 'triage', ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(freeId(r.account, r.code), r.url, r.caption ?? '', r.creator || null, r.handle || null,
+    r.upload_date || null, r.media || null, r.likes ?? null, r.account, r.code, r.prio ?? 0);
+  return true;
+}
+// Like counts change; refresh them whenever the Saved list is read again.
+export const setLikes = (account, code, likes) => db.prepare('UPDATE reels SET likes = ? WHERE account = ? AND COALESCE(code, id) = ?').run(likes, account, code);
 export const remove = id => db.prepare('DELETE FROM reels WHERE id = ?').run(id).changes > 0;
 
-export function counts() {
-  const out = { waiting: 0, working: 0, done: 0, skipped: 0, failed: 0 };
-  for (const r of db.prepare('SELECT status, COUNT(*) n FROM reels GROUP BY status').all()) {
-    out[{ queued: 'waiting', processing: 'working' }[r.status] || r.status] = r.n;
-  }
+const blank = () => ({ waiting: 0, working: 0, done: 0, skipped: 0, failed: 0 });
+const label = s => ({ queued: 'waiting', processing: 'working' }[s] || s);
+export function counts(account) {
+  const out = blank();
+  for (const r of db.prepare('SELECT status, COUNT(*) n FROM reels WHERE account = ? GROUP BY status').all(account ?? -1)) out[label(r.status)] = r.n;
+  return out;
+}
+export function countsByAccount() {
+  const out = {};
+  for (const r of db.prepare('SELECT account, status, COUNT(*) n FROM reels GROUP BY account, status').all()) (out[r.account] ||= blank())[label(r.status)] = r.n;
   return out;
 }
 
 export function publicRow(r) {
   if (!r) return r;
   return {
-    id: r.id, url: r.url, status: r.status, step: r.step, error: r.error, title: r.title, creator: r.creator, handle: r.handle,
-    upload_date: r.upload_date, duration: r.duration, kind: r.kind, media: r.media, skip_reason: r.skip_reason, added_at: r.added_at,
+    id: r.id, account: r.account ?? null, code: r.code ?? r.id, caption: r.caption ? String(r.caption).slice(0, 240) : '', url: r.url, status: r.status, step: r.step, error: r.error, title: r.title, creator: r.creator, handle: r.handle,
+    upload_date: r.upload_date, duration: r.duration, kind: r.kind, media: r.media, skip_reason: r.skip_reason, added_at: r.added_at, likes: r.likes ?? null,
     entry: r.entry ? JSON.parse(r.entry) : null,
   };
 }
-export const list = () => db.prepare('SELECT * FROM reels ORDER BY rowid').all().map(publicRow);
+// One account's library, in the order it will be read: newest saves first.
+export const list = account => db.prepare('SELECT * FROM reels WHERE account = ? ORDER BY prio DESC, rowid').all(account ?? -1).map(publicRow);
+export const listAll = () => db.prepare('SELECT * FROM reels ORDER BY prio DESC, rowid').all().map(publicRow);

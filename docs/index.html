@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ReelShelf: your saved reels, turned into notes with the links</title>
+<meta name="description" content="Free, open-source app that reads the reels you save on Instagram and turns each one into a short note with the real links: the book, the video, the newsletter, the creator's code. Runs on your own computer.">
+<meta name="theme-color" content="#EEF4FB" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0A1322" media="(prefers-color-scheme: dark)">
+<meta property="og:title" content="ReelShelf: a calm shelf for a loud feed">
+<meta property="og:description" content="Your saved reels, turned into short notes with every link they mention. Free, open source, runs on your computer.">
+<meta property="og:image" content="media/og.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="site.css?v=9cb66edda0">
+<meta name="stats" content="https://navneet10garg.goatcounter.com/count">
+<script src="site.js?v=be53973c18" defer></script>
+<script src="stats.js?v=5adce8dee8" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav" id="nav">
+  <a class="wordmark" href="#top" aria-label="ReelShelf, back to top"><span class="glyph" aria-hidden="true"><i></i><i></i><i></i></span><span class="wm">Reel<span class="shelf">Shelf</span></span></a>
+  <nav aria-label="Sections"><a href="#how">How it works</a><a href="#note">What you get</a><a href="#privacy">Privacy</a><a class="only-site" href="#install">Install</a><a class="only-app" href="#install">Set up</a></nav>
+  <a class="btn only-site" data-stat="nav-get" href="#install">Get ReelShelf, free</a><a class="btn only-app" href="/?setup">Set up my library</a>
+</header>
+
+<main id="main">
+
+<!-- 1. The one orchestrated moment: a saved reel becomes a note, as you scroll. -->
+<section class="story" id="top" aria-label="How a saved reel becomes a note">
+  <div class="story-pin">
+    <div class="ghost" aria-hidden="true">ReelShelf</div>
+    <div class="story-grid">
+      <div class="story-copy">
+        <div class="heads" aria-live="polite">
+          <h1 class="stack" data-s="0"><span>You saved it.</span><span>You never went back.</span><span>Until now.</span></h1>
+          <h2 class="stack" data-s="1"><span>It listens.</span><span>It reads the slides.</span><span>It skips the memes.</span></h2>
+          <h2 class="stack" data-s="2"><span>Every book.</span><span>Every video.</span><span>Found for you.</span></h2>
+          <h2 class="stack" data-s="3"><span>One reel.</span><span>One short note.</span><span>Every link in it.</span></h2>
+          <h2 class="stack" data-s="4"><span>Your saves,</span><span>finally a reading list</span><span>you'll actually use.</span></h2>
+        </div>
+        <p class="lede">Save a reel about a book to read, an essay or a video to watch, and ReelShelf turns it into a short note with the link, waiting for when you have time. Free, and it runs on your own computer.</p>
+        <div class="cta"><a class="btn big only-site" data-stat="hero-get" href="#install">Get ReelShelf, free</a><a class="btn big only-app" href="/?setup">Set up my library</a><a class="textlink" data-stat="hero-note" href="#note">See a full note</a></div>
+        <ol class="ticks" aria-hidden="true"><li></li><li></li><li></li><li></li><li></li></ol>
+      </div>
+
+      <div class="stage">
+        <div class="phone" aria-hidden="true">
+          <div class="screen">
+            <!-- 0: a saved reel -->
+            <div class="scr scr-reel">
+              <div class="reel-ui">
+                <div class="reel-top"><span class="dot"></span><span class="bar w40"></span></div>
+                <div class="reel-cap"><span class="bar w70"></span><span class="bar w50"></span></div>
+                <div class="reel-rail"><i></i><i></i><i></i><i class="saved"></i></div>
+                <div class="reel-prog"><span></span></div>
+              </div>
+            </div>
+            <!-- 1–2: reading what is said and shown -->
+            <div class="scr scr-read">
+              <div class="read-head"><span class="mini-reel"></span><div><b>Reading this reel</b><small>Speech, on-screen text and the caption</small></div></div>
+              <p class="tx"><span class="src">Speech</span>Three things for a better year. First, read <mark data-k="book">Atomic Habits</mark>.</p>
+              <p class="tx"><span class="src">On screen</span>Then this essay: <mark data-k="essay">The art of doing less</mark>.</p>
+              <p class="tx"><span class="src">Caption</span>And my favourite <mark data-k="video">10-minute talk</mark> on starting small. Links in bio.</p>
+            </div>
+            <!-- 3: the finished note -->
+            <div class="scr scr-note">
+              <span class="tag">Reading list</span>
+              <h3>One book, one essay and one talk for a better year</h3>
+              <ol><li>Small habits beat big plans.</li><li>Do fewer things, and finish them.</li><li>Start before you feel ready.</li></ol>
+              <div class="dock"><span class="chip c-book">Book<small>amazon.com</small></span><span class="chip c-essay">Essay<small>substack.com</small></span><span class="chip c-video">Talk<small>youtube.com</small></span></div>
+            </div>
+            <!-- 4: the library, with the summary cards that move -->
+            <div class="scr scr-lib">
+              <div class="lib-head"><span>44 notes.</span><span>12 books to read.</span><span>9 videos to watch.</span></div>
+              <div class="lib-lenses"><i>New</i><i>Reading list</i><i>To watch</i><i>Weekend</i></div>
+              <div class="lib-rail">
+                <div class="lib-card k1"><span class="tag">Reading</span><b>One book, one essay, one talk</b><small>3 links</small></div>
+                <div class="lib-card k2"><span class="tag">Cooking</span><b>Three 15-minute dinners</b><small>Recipes inside</small></div>
+                <div class="lib-card k3"><span class="tag">Travel</span><b>A slow weekend in Lisbon</b><small>6 places</small></div>
+                <div class="lib-card k4"><span class="tag">Money</span><b>Your first budget, simply</b><small>2 links</small></div>
+                <div class="lib-card k1"><span class="tag">Reading</span><b>One book, one essay, one talk</b><small>3 links</small></div>
+                <div class="lib-card k2"><span class="tag">Cooking</span><b>Three 15-minute dinners</b><small>Recipes inside</small></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- What was found pops out of the phone, then docks back in as links. -->
+        <div class="pills" aria-hidden="true">
+          <span class="pill p-book"><i></i>Book found<small>amazon.com</small></span>
+          <span class="pill p-code"><i></i>Essay found<small>substack.com</small></span>
+          <span class="pill p-video"><i></i>Talk found<small>youtube.com</small></span>
+          <span class="pill p-skip"><i></i>Meme skipped<small>nothing to keep</small></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<ul class="facts" aria-label="At a glance">
+  <li>Books, essays, videos, recipes and places</li>
+  <li>Reads what's said and what's on screen</li>
+  <li>Your library stays on your computer</li>
+  <li>Free and open source</li>
+</ul>
+
+<!-- 2. The problem -->
+<section class="band dark problem">
+  <div class="wrap split">
+    <div>
+      <h2 class="stack"><span>You saved it.</span><span>You meant to go back.</span><span>You didn't.</span></h2>
+      <p class="lede">Your Saved tab is full of books you meant to read, videos you meant to watch and recipes you meant to cook. There's no search and no notes, so the book someone named halfway through a reel is as good as gone.</p>
+      <ol class="journey" aria-label="What usually happens to a saved reel">
+        <li><b>Save</b><span>One tap. It feels like progress.</span></li>
+        <li><b>Forget</b><span>It sinks under a hundred newer saves.</span></li>
+        <li><b>Search</b><span>Scroll and try to remember who posted it.</span></li>
+        <li><b>Give up</b><span>The book never gets read.</span></li>
+      </ol>
+    </div>
+    <figure class="sink" aria-label="A Saved tab with 1,430 posts and a search that finds nothing">
+      <div class="sink-phone">
+        <div class="sink-screen">
+          <div class="sink-top"><b>Saved</b><small>1,430 posts</small></div>
+          <div class="sink-search"><span class="q">that book from the reel</span><span class="none">No results</span></div>
+          <div class="sink-grid"><div class="sink-roll"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+        </div>
+      </div>
+      <figcaption class="sink-note"><span class="pin"></span><b>Saved 214 days ago</b><small>The book was named at 0:14</small></figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- 3. How it works: a real sequence -->
+<section class="sec how" id="how">
+  <div class="wrap">
+    <h2 class="stack small"><span>Set it up once.</span><span>Then just keep saving.</span></h2>
+    <ol class="steps">
+      <li>
+        <div class="mini m-connect"><span class="m-av"></span><b>@you</b><small>Logged in through your browser</small><span class="m-ok">Saved list found</span></div>
+        <h3>Connect</h3><p>Log in to Instagram in your browser as you always do. ReelShelf never asks for your password.</p>
+      </li>
+      <li>
+        <div class="mini m-choose"><span></span><span class="on"></span><span class="on"></span><span></span><span class="on"></span><span></span></div>
+        <h3>Choose</h3><p>Start with your newest 15 saves, or tick the ones you care about most.</p>
+      </li>
+      <li>
+        <div class="mini m-read"><span class="l1"></span><span class="l2"></span><span class="l3"></span><em class="skipped">Meme, skipped</em></div>
+        <h3>Read</h3><p>It listens to each reel, reads the slides, and skips memes and dance clips.</p>
+      </li>
+      <li>
+        <div class="mini m-shelf"><span></span><span></span><span class="y"></span><span></span></div>
+        <h3>Keep</h3><p>Each good save becomes a short note with its links, sorted into lists like Reading and To watch.</p>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<!-- 4. What a note looks like: the reading moment -->
+<section class="sec note-sec" id="note">
+  <div class="wrap note-grid">
+    <div class="note-copy">
+      <h2 class="stack small"><span>Short enough to read.</span><span>Useful enough to keep.</span></h2>
+      <p class="lede">Each note keeps the few points worth remembering and a link to everything the creator named. Never a copy of the video.</p>
+      <ul class="callouts">
+        <li data-for="pts"><b>The points worth keeping</b>Three to five, in plain words.</li>
+        <li data-for="links"><b>Every link, named</b>The book, the essay, the talk. One tap each.</li>
+        <li data-for="shelf"><b>Sorted for you</b>It lands in your Reading list, next to everything else you meant to read.</li>
+      </ul>
+    </div>
+    <article class="notecard" aria-label="Example note">
+      <header id="shelf"><span class="tag">Reading list</span><span class="meta">Example note</span></header>
+      <h3>One book, one essay and one talk for a better year</h3>
+      <p class="one">A creator's three picks for the year ahead, with a link to each.</p>
+      <ol class="pts" id="pts">
+        <li><b>Small habits beat big plans.</b><span>One tiny thing every day adds up faster than a big resolution.</span></li>
+        <li><b>Do fewer things, and finish them.</b><span>Pick three for the week. The rest can wait.</span></li>
+        <li><b>Start before you feel ready.</b><span>The first try is allowed to be rough.</span></li>
+      </ol>
+      <ul class="links" id="links">
+        <li><span class="g g-book" aria-hidden="true"></span><b>Atomic Habits</b><small>Book · amazon.com</small></li>
+        <li><span class="g g-mail" aria-hidden="true"></span><b>The art of doing less</b><small>Essay · substack.com</small></li>
+        <li><span class="g g-video" aria-hidden="true"></span><b>Start small</b><small>10-minute talk · youtube.com</small></li>
+      </ul>
+    </article>
+  </div>
+</section>
+
+<!-- 5. Links and value -->
+<section class="sec links-sec">
+  <div class="wrap">
+    <h2 class="stack small"><span>Everything the reel mentioned.</span><span>One tap away.</span></h2>
+    <div class="shelfrow">
+      <div class="lc w2"><span class="g g-book"></span><b>Books</b><p>The title and author, with a link to buy or borrow it.</p><code>amazon.com/…</code></div>
+      <div class="lc"><span class="g g-video"></span><b>Videos to watch</b><p>The full talk or video the reel was cut from.</p><code>youtube.com/…</code></div>
+      <div class="lc"><span class="g g-mail"></span><b>Essays and newsletters</b><p>The exact post, not just the homepage.</p><code>substack.com/…</code></div>
+      <div class="lc"><span class="g g-palette"></span><b>Recipes and how-tos</b><p>Ingredients and steps, written out. No more pausing.</p><code>written out</code></div>
+      <div class="lc"><span class="g g-link"></span><b>Places</b><p>The café, the viewpoint, the hotel, on a map.</p><code>maps.google.com/…</code></div>
+      <div class="lc deal w2"><span class="g g-tag"></span><b>Deals</b><p>The creator's code and their own link, from the caption or their bio page.</p><span class="codetab">SAVE15</span></div>
+    </div>
+    <p class="fine">Nothing is re-hosted. Every link goes to the original source.</p>
+  </div>
+</section>
+
+<!-- 6. Who it's for: a typographic list -->
+<section class="sec who" id="who">
+  <div class="wrap who-grid">
+    <div>
+      <h2 class="stack small"><span>Made for people</span><span>who save to come back.</span></h2>
+      <ul class="people" role="tablist" aria-label="Who it's for">
+        <li><button type="button" role="tab" aria-selected="true" data-p="0">Readers</button></li>
+        <li><button type="button" role="tab" aria-selected="false" data-p="1">Home cooks</button></li>
+        <li><button type="button" role="tab" aria-selected="false" data-p="2">Travellers</button></li>
+        <li><button type="button" role="tab" aria-selected="false" data-p="3">Fitness fans</button></li>
+        <li><button type="button" role="tab" aria-selected="false" data-p="4">Students</button></li>
+        <li><button type="button" role="tab" aria-selected="false" data-p="5">Designers</button></li>
+        <li><button type="button" role="tab" aria-selected="false" data-p="6">Builders</button></li>
+        <li><button type="button" role="tab" aria-selected="false" data-p="7">Shoppers</button></li>
+      </ul>
+    </div>
+    <div class="persona" role="tabpanel" aria-live="polite">
+      <p class="pq" id="pq">“Every book a creator told me to read, in one list.”</p>
+      <div class="pcards" id="pcards"></div>
+    </div>
+  </div>
+</section>
+
+<!-- A rest between dense sections -->
+<section class="rest" aria-label="A calm shelf for a loud feed">
+  <div class="shelves" aria-hidden="true"><div class="shelf-row r1"><div class="shelf-belt"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><div class="shelf-row r2"><div class="shelf-belt"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><div class="shelf-row r3"><div class="shelf-belt"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div>
+  <p>A calm shelf for a loud feed.</p>
+</section>
+
+<!-- 7. Privacy -->
+<section class="sec privacy" id="privacy">
+  <div class="wrap">
+    <div class="priv-head"><h2 class="stack small"><span>Your saves stay</span><span>on your computer.</span></h2>
+      <figure class="vault" aria-label="Your library lives on your computer and is never uploaded.">
+        <div class="vault-ring"><span class="vault-label">Your computer</span>
+          <div class="lap"><div class="lap-screen"><div class="lap-app">
+            <div class="la-side"><i class="on"></i><i></i><i></i><i></i></div>
+            <div class="la-main"><b class="la-title"></b><div class="la-grid"><span class="k1"></span><span class="k2"></span><span class="k3 y"></span><span class="k4"></span><span class="k5"></span><span class="k6"></span></div></div>
+          </div></div><div class="lap-base"></div></div>
+          <span class="vault-file"><i></i>library.db</span>
+        </div>
+        <figcaption class="vault-out"><span class="cloud"></span>Library never uploaded</figcaption>
+      </figure></div>
+    <div class="compare">
+      <div class="col them"><h3>A typical hosted app</h3><ul><li>Copies your saved videos to its servers</li><li>Asks for your Instagram password, or an account</li><li>Keeps your library on someone else's computer</li><li>Monthly plan</li></ul></div>
+      <div class="col us"><h3>ReelShelf</h3><ul><li>Runs on your computer. The library is a file you own.</li><li>Uses your browser's Instagram login. Never your password.</li><li>Videos are deleted after reading. Nothing is re-hosted.</li><li>Free and open source</li></ul></div>
+    </div>
+    <p class="fine">Your library is never uploaded. Two things do use the internet: Instagram, which sends your saved posts to your own login, and the AI you choose. Claude receives each kept post's frames and transcript; another hosted model receives its text. With the free local model, the post stays on your computer and only the names it looks up for links, like a book title, go to a web search.</p>
+    <p class="fine only-site">This website counts visits with GoatCounter: no cookies, nothing that identifies you, and it skips browsers that ask not to be tracked. The app itself sends nothing to us.</p>
+  </div>
+</section>
+
+<!-- 8. Accounts and digest -->
+<section class="sec duo">
+  <div class="wrap duo-grid">
+    <div class="duo-card">
+      <div class="accts" aria-hidden="true"><span>@work</span><span>@personal</span><span>@shop</span></div>
+      <h3>Several accounts, kept apart</h3>
+      <p>Each Instagram account gets its own library, topics and automation, with one report across all of them. Switching accounts never mixes their saves.</p>
+    </div>
+    <div class="duo-card">
+      <div class="digest" aria-hidden="true"><span class="dg-dot"></span><b>This morning on your shelf</b><i></i><i></i><i class="short"></i></div>
+      <h3>A short digest, if you want one</h3>
+      <p>Each morning, yesterday's new notes arrive by email, Slack or WhatsApp. Off by default.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 9. Your AI, your choice -->
+<section class="sec ai" id="ai">
+  <div class="wrap ai-grid">
+    <h2 class="stack small"><span>Your AI.</span><span>Your choice.</span></h2>
+    <div>
+      <div class="seg" role="tablist" aria-label="Choose an AI">
+        <button type="button" role="tab" aria-selected="true" data-ai="local">Free, on your computer</button>
+        <button type="button" role="tab" aria-selected="false" data-ai="claude">Claude</button>
+        <button type="button" role="tab" aria-selected="false" data-ai="api">Any other model</button>
+      </div>
+      <div class="aipanel" data-ai="local"><p>A free model runs on your computer through <code>Ollama</code>. The post never leaves your machine; only the names it looks up for links go to a web search. It's slower and its notes are simpler, which is a fair trade for many people.</p></div>
+      <div class="aipanel" data-ai="claude" hidden><p>Uses your own <code>Claude Code</code> subscription. It also looks at frames and slides as images, and searches the web for each book, video and tool. It counts against your plan's usage.</p></div>
+      <div class="aipanel" data-ai="api" hidden><p>Point it at any OpenAI-compatible server with your own key: <code>OpenRouter</code>, <code>Groq</code>, <code>LM Studio</code> and others.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 10. Install -->
+<section class="install" id="install">
+  <div class="install-sky" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="install-card only-app">
+    <h2 class="stack small"><span>It's installed.</span><span>Now, your saves.</span></h2>
+    <ol class="isteps">
+      <li><b>Connect Instagram</b><span>ReelShelf uses the Instagram login already in this browser. It never asks for your password.</span></li>
+      <li><b>Pick your topics</b><span>Say what you save to learn. Memes and dance trends are skipped before anything is downloaded.</span></li>
+      <li><b>Choose how many</b><span>Start with your newest few, or tick the exact posts. Nothing is read until you press Read.</span></li>
+    </ol>
+    <p class="fine">Three short steps. Your library stays on this computer.</p>
+    <a class="btn big" href="/?setup">Set up my library</a>
+  </div>
+  <div class="install-card only-site">
+    <h2 class="stack small"><span>Three steps to install.</span><span>Free, for good.</span></h2>
+    <ol class="isteps">
+      <li><b>Install</b><span>On a Mac, one line in Terminal. Add <code>--free</code> to use the free local model. On Linux, follow the README.</span>
+        <div class="cmd"><code id="cmd">curl -fsSL https://raw.githubusercontent.com/navneet10garg/reelshelf/main/scripts/install.sh | sh</code><button type="button" class="copy" data-copy-from="cmd" data-stat="copy-install">Copy</button></div></li>
+      <li><b>Open</b><span>Your library opens at <code>127.0.0.1:4747</code> in your browser.</span></li>
+      <li><b>Connect</b><span>Log in to Instagram in your browser, choose which saves to read, and press Read.</span></li>
+    </ol>
+    <p class="fine">Needs macOS or Linux, Node.js 22.13 or newer and Python 3.10 or newer.</p>
+    <a class="btn big" data-stat="github-install" href="https://github.com/navneet10garg/reelshelf" target="_blank" rel="noopener noreferrer">Get it on GitHub ↗</a>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <div class="foot-row">
+    <a class="wordmark" href="#top"><span class="glyph" aria-hidden="true"><i></i><i></i><i></i></span><span class="wm">Reel<span class="shelf">Shelf</span></span></a>
+    <nav aria-label="Footer"><a data-stat="github-footer" href="https://github.com/navneet10garg/reelshelf" target="_blank" rel="noopener noreferrer">GitHub ↗</a><a href="#privacy">Privacy</a><a href="#install">Install</a></nav>
+  </div>
+  <p class="credit">Made by one person. Not affiliated with Instagram or Meta. Example note is illustrative.</p>
+  <div class="foot-ghost" aria-hidden="true">ReelShelf</div>
+</footer>
+<div class="toast" id="toast" role="status" hidden></div>
+</body>
+</html>

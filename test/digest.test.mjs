@@ -18,7 +18,7 @@ const rows = [
 test('buildDigest lists every reel with its note, creator, reel link and resource links', () => {
   const d = buildDigest(rows, { date: new Date(2026, 11, 22, 8) });
   assert.equal(d.day, '2026-12-22');
-  assert.deepEqual(d.items.map(i => i.id), ['AAAAA2', 'AAAAA1'], 'grouped by kind, AI first');
+  assert.deepEqual(d.items.map(i => i.id), ['AAAAA2', 'AAAAA1'], 'grouped by kind: legacy ai shows as Tools, before Design');
   assert.match(d.markdown, /^# ReelShelf digest, 2026-12-22/);
   assert.match(d.markdown, /Note for AAAAA1\./);
   assert.match(d.markdown, /Ada @ada\.codes · \[Watch the reel\]\(https:\/\/www\.instagram\.com\/reel\/AAAAA1\/\)/);

@@ -2,8 +2,12 @@
 // Input is a list of library rows (as returned by db.publicRow); output is a Markdown document,
 // a self-contained HTML page, and message chunks sized for Slack and WhatsApp.
 
-const KIND_ORDER = ['ai', 'tech', 'product', 'design', 'article', 'other'];
-const KIND_LABEL = { ai: 'AI', tech: 'Tech', product: 'Product', design: 'Design', article: 'Reading', other: 'Other' };
+import { soften } from './clean.mjs';
+import { KINDS, displayKind } from './interests.mjs';
+
+const KIND_ORDER = KINDS;
+const KIND_LABEL = { 'how-to': 'How-tos', recipe: 'Recipes', workout: 'Workouts', tool: 'Tools', fun: 'Fun', place: 'Places', idea: 'Ideas',
+  reading: 'Reading', design: 'Design', money: 'Money', news: 'News', other: 'Other' };
 
 export const SLACK_LIMIT = 3500;     // Slack truncates long webhook messages; stay well under its 4,000-char guidance
 export const WHATSAPP_LIMIT = 1600;  // Twilio rejects WhatsApp bodies longer than 1,600 characters
@@ -26,9 +30,9 @@ export function digestItem(r) {
   const seen = new Set();
   const handle = (e.creator?.handle || r.handle || '').replace(/^@/, '');
   return {
-    id: r.id, url: r.url, kind: KIND_LABEL[e.kind || r.kind] ? (e.kind || r.kind) : 'other',
-    title: e.title || r.title || 'Untitled reel',
-    note: (e.one_line || '').trim(),
+    id: r.id, url: r.url, kind: displayKind(e.kind || r.kind), field: (e.field || '').trim(),
+    title: soften(e.title || r.title || 'Untitled reel'),
+    note: soften((e.one_line || '').trim()),
     creator: e.creator?.name || r.creator || '', handle,
     links: links.filter(l => { const k = urlKey(l.url); return seen.has(k) ? false : seen.add(k); }),
   };

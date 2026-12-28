@@ -2,26 +2,32 @@
 
 **Turn the reels you saved on Instagram into a library you can actually use.**
 
-You save reels about AI tools, design techniques, product lessons and "5 videos you must watch", and never go back. ReelShelf works through your whole Saved list and keeps what's worth keeping:
+Website: https://navneet10garg.github.io/reelshelf/?utm_source=github&utm_medium=readme&utm_campaign=launch
 
-- **Short entries, not summaries of talking.** The key points, written from what is *shown* (on-screen lists, slides, UI, code, designs) as well as what is said.
-- **Every recommendation as a real link.** The tools, models, repos, videos, channels, courses, articles and newsletters a creator names are looked up on the web and linked.
-- **Design details.** Measured colour palettes, typefaces, layout and motion techniques, and an **inspiration board** of real Behance, Dribbble and studio projects that use the same ideas.
-- **Carousels for design.** Photo and carousel posts about UI/UX, branding, graphic assets, typography and themes are read slide by slide (text recognised on your machine) and added; other carousels are skipped.
+You save recipes, workouts, travel spots, money tips, design references and "5 books you must read", and never go back. ReelShelf works through your whole Saved list and keeps what's worth keeping:
+
+- **Short entries, not summaries of talking.** The key points, written from what is *shown* (on-screen lists, ingredients, slides, screens, designs) as well as what is said. Recipes come out as ingredients and steps, workouts as exercises with sets and reps, places with a map link.
+- **Every recommendation as a real link.** The tools, apps, products, places, books, videos, channels, courses and articles a creator names are looked up on the web and linked.
+- **Design details** (for design posts). Measured colour palettes, typefaces, layout and motion techniques, and an **inspiration board** of real Behance, Dribbble and studio projects that use the same ideas.
+- **Carousels too.** Photo and carousel posts with useful slides (tips, recipes, lists, places, design references) are read slide by slide (text recognised on your machine) and added; quote cards and memes are skipped.
 - **Multilingual.** Speech in English, Hindi, Hinglish and the other ~100 languages Whisper knows is transcribed locally; entries are written in English.
-- **Only what's relevant.** AI, tech, product, design and reading material are kept. Fitness, lifestyle, entertainment, motivation, and reels whose value is in the delivery (voice, acting, music) are skipped automatically, with the reason shown.
+- **You choose what to keep.** Pick your interests in Settings (cooking, fitness, travel, money, tech, design, careers... or type your own, up to 20). With none picked, anything with practical value is kept and only pure entertainment (memes, jokes, dance trends, celebrity gossip, ads) is skipped. Skipped posts show a short reason.
 
 - **One click to start.** Log in to Instagram in your browser as usual, enter your username, and import your whole Saved list. ReelShelf never asks for your Instagram password.
+- **Several Instagram accounts.** Each account gets its own library, topics and automation. Keep an account running, save it as a draft, or clear it, and see what all your accounts save in one report. Before anything is imported, ReelShelf checks the browser is logged in to that exact account, so libraries never mix.
+- **You choose what gets read.** Your newest 15 (or any number), your oldest, everything, or pick posts yourself from tiles with their captions and quick filters. Posts are always read newest first.
+- **Spends AI only where it helps.** Ads and reels with nothing said or written (workout demos, dance, edits) are skipped before any AI call. It shines on fast, dense talking reels and posts that name a book (with an Amazon link), YouTube video, Substack, Behance project, tool or site.
+- **Shopping and deals, done fairly.** Pick a shopping topic and ads, hauls and creator collabs are kept as deals, with the promo code one click to copy. Product links are always the creator's own (from the caption or their link-in-bio page), so their code and commission still count.
 - **Keeps itself up to date.** New saves are picked up every few hours, and a daily digest goes to Slack or email (free) or WhatsApp (paid, through Twilio). On Android, you just keep saving reels in Instagram.
 
-Views: **Library** (filter by kind and topic, full-text search), **Resources** (every link from every reel, grouped and deduplicated), **Inspiration**, **Creators**, and a live **Queue**.
+Views: **Home** (what's new and waiting, a daily pick, recommended reads ranked by likes, your reading streak, a chart of what you save, and a playful profile card you can save as an image), **Library** (quick lenses such as Quick watch, Computer time, Reading list and Weekend projects, plus a side shelf of every book, article, course, tool and place), **Links**, **Inspiration**, **Creators**, and a live **Progress** view. The profile never shows violent, sexual, medical or other sensitive topics, and its AI-written card is opt-in.
 
 ## How it works
 
 ```
 Instagram Saved ──Import / auto-sync (gallery-dl, your browser's login)──▶ queue, with captions
-  1. triage     Claude Haiku reads the caption: on-topic? If not, skip before downloading
-                (carousels: design only)
+  1. triage     Claude Haiku reads the caption: in your interests? If not, skip before
+                downloading (reels and carousels alike)
   2. download   yt-dlp for video; gallery-dl for photo and carousel slides.
                 One post at a time, paced
   3. perceive   on your machine: distinct frames (scene changes), colour palettes,
@@ -40,26 +46,68 @@ Everything except the Claude steps runs locally with free, open-source tools, wh
 - [Claude Code](https://claude.com/claude-code), installed and signed in. ReelShelf uses it through `claude -p`, so the analysis runs on your Claude plan with no API key.
 - About 2 GB of disk for the speech model
 
-## Quick start
+### Free mode (no subscription)
+
+No Claude plan? ReelShelf can run both AI steps on a free, open model on your own Mac, at $0, with no account or API key:
+
+```sh
+npm run setup -- --free   # installs Ollama, downloads the Qwen 2.5 7B model (~5 GB), sets LLM=local
+```
+
+- Everything runs on your Mac. 16 GB of RAM is recommended; it works on 8 GB, slowly.
+- It is slower and less precise than Claude: entries are plainer, it can miss a point or a tool name, and it cannot look at the video frames (it reads the speech and the text on screen instead). No design inspiration links.
+- Links are found with a free web lookup (DuckDuckGo, Wikidata, GitHub). Only the names of the tools and sites a post mentions are looked up; the post itself stays on your Mac. Some links will be missing.
+- Switch any time in the app (**Settings**), or set `LLM=local` (free) or `LLM=claude` in `.env`. Another Ollama model can be set with `LOCAL_MODEL` or picked in the app ([browse models](https://ollama.com/library)).
+- **Another AI model:** pick *Another AI model* in the first setup step to use [LM Studio](https://lmstudio.ai) on this computer, or a hosted API such as [Anthropic](https://platform.claude.com/docs/en/api/openai-sdk), [OpenRouter](https://openrouter.ai/docs/quickstart), [OpenAI](https://platform.openai.com/docs/quickstart), [Gemini](https://ai.google.dev/gemini-api/docs/openai), [Groq](https://console.groq.com/docs/openai) or [Mistral](https://docs.mistral.ai/getting-started/quickstart). Anything that speaks the OpenAI chat API works. Hosted services receive the text of each kept post (caption, transcript, on-screen text); local servers keep everything on this computer. The key is stored in `data/settings.json` (mode 600) and never sent back to the browser.
+
+## Install (Mac, no coding needed)
+
+1. Open **Terminal** (press ⌘ Space, type `Terminal`, press Return).
+2. Paste one of these lines and press Return:
+
+   ```sh
+   # Free: open-source models on your Mac, no account or subscription
+   curl -fsSL https://raw.githubusercontent.com/navneet10garg/reelshelf/main/scripts/install.sh | sh -s -- --free
+
+   # With Claude: sharper notes, uses the Claude plan you already have (install Claude Code first)
+   curl -fsSL https://raw.githubusercontent.com/navneet10garg/reelshelf/main/scripts/install.sh | sh
+   ```
+
+3. Wait while it installs (the first time takes 10 to 30 minutes, mostly downloads). Your browser opens ReelShelf when it is done.
+4. Next time, double-click **ReelShelf** on your Desktop.
+
+If Homebrew (the Mac's free app installer) is missing, the installer prints the one line to install it first.
+
+The app then walks you through five short steps: choose free or Claude, log in to Instagram in your browser, connect, choose which saved posts to read (your newest 15 or any number, your oldest, everything, or pick them from tiles), and watch your library being built.
+
+## Quick start (developers)
 
 ```sh
 git clone https://github.com/navneet10garg/reelshelf.git && cd reelshelf
-npm run setup      # yt-dlp, gallery-dl, ffmpeg, whisper.cpp, speech model, Python env
-npm start          # → http://127.0.0.1:4747
+npm run setup      # add -- --free for local models; yt-dlp, gallery-dl, ffmpeg, whisper.cpp, speech model, Python env
+npm start          # http://127.0.0.1:4747
 ```
 
-Then follow the three steps on the start screen:
+To add posts later, use **+ Add**: sync new saves, import your newest N saves (type a number), or paste links.
 
-1. **Connect Instagram.** Log in to instagram.com in your browser (Chrome, Safari, Firefox, Edge, Brave…), pick that browser and type your username, then **Check connection**. ReelShelf uses the browser's existing login on your computer. macOS may ask once to let it read the browser's saved login; allow it.
-2. **Import your saved posts.** Your whole Saved list is read in a few minutes, with captions, and processing starts at once. Entries appear in the **Library** as they finish; **Progress** shows the rest.
-3. **Set up the daily digest** (optional) in **Settings → Daily digest**.
+### Try it without touching your library
 
-To add a single post, use **+ Add** and paste its link.
+Two fixed addresses for testing, each with its own data folder in `.try/` (never committed):
+
+- `npm run try:first` opens **http://127.0.0.1:4861**, a brand-new install. Its library is wiped on every start, so you always see the first visit: the welcome page, then setup.
+- `npm run try:active` opens **http://127.0.0.1:4862**, an active user's library that is kept between runs. `SEED=path/to/data npm run try:active` copies an existing library in the first time.
+- `npm run try:demo` opens **http://127.0.0.1:4863**, the example library: made-up notes on cooking, fitness, travel and money (fictional creators, clearly marked). It is read-only and never contacts Instagram or an AI. Good for a first look, and for screenshots.
+- `npm run try:stop` stops all three.
+
+Before making the repository public, run `npm run check:release`. It checks that everything is committed, that the repository can be cloned without logging in, that no personal data, keys or private files would ship, that the website is built, and that the tests pass.
+
+Before setup, the app shows the public website itself at `/welcome/`, with its buttons pointed at setup instead of install, so the two never drift apart.
 
 ## Configuration (`.env`)
 
 | Setting | Default | |
 |---|---|---|
+| `INTERESTS` | none (keep anything practical) | What to keep, comma-separated, e.g. `Cooking & recipes, Travel` (up to 20; usually picked in the app) |
 | `INSTAGRAM_USER` / `COOKIES_FROM_BROWSER` | none / `chrome` | Whose Saved list, and which browser's Instagram login to use (also set in the app) |
 | `AUTO_SYNC_HOURS` | `6` | Look for new saves this often while the app runs; `0` turns it off (also in the app) |
 | `MAX_AGE_DAYS` | `0` | Only process reels posted in the last N days. `0` processes the whole backlog |
@@ -67,6 +115,7 @@ To add a single post, use **+ Add** and paste its link.
 | `TRIAGE_MODEL` / `ENTRY_MODEL` | `haiku` / `sonnet` | Claude models used for the topic check and for writing entries |
 | `ANALYZE_CONCURRENCY` | `3` | Entries researched in parallel |
 | `HOST` / `ACCESS_TOKEN` | `127.0.0.1` / none | To use it from your phone, see below |
+| `ALLOWED_HOSTS` | none | Extra names the server answers to without a token. Anything else gets 421, so other websites can't reach it by pointing their name at your computer |
 | `DIGEST_ENABLED` | off | `1` to send the digest daily from the running app (also in the app) |
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` / `MAIL_TO` | none / `465` | Email digest; for Gmail use `smtp.gmail.com` and an [app password](https://myaccount.google.com/apppasswords) |
 | `DIGEST_PROCESS_TIME` | `02:00` | Daily time (local, 24-hour) the schedule works through the queue |
@@ -75,6 +124,10 @@ To add a single post, use **+ Add** and paste its link.
 | `TWILIO_ACCOUNT_SID` / `TWILIO_AUTH_TOKEN` | none | Twilio account, to send the digest on WhatsApp |
 | `TWILIO_WHATSAPP_FROM` / `WHATSAPP_TO` | none | Twilio's WhatsApp sender and your number (`+15551234567`; several separated by commas) |
 | `WHATSAPP_MAX_MESSAGES` | `10` | Most WhatsApp messages per digest; the last one points to the full document |
+| `LLM` | `claude` (default), `local` for free mode with Ollama, or `api` for another model |
+| `LOCAL_MODEL` | Ollama model for free mode (default `qwen2.5:7b`) |
+| `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY` | With `LLM=api`: any OpenAI-compatible server, such as LM Studio, Anthropic, OpenRouter, OpenAI, Gemini, Groq or Mistral |
+| `OLLAMA_URL` | Where Ollama runs (default `http://127.0.0.1:11434`) |
 
 Everything in the app's **Settings** is saved to `data/settings.json` (readable only by your user account) and overrides `.env`.
 
@@ -111,10 +164,20 @@ The first digest covers the whole library. After that, each one starts where the
 ## Privacy and fair use
 
 - Your Saved list, library and thumbnails stay on your machine. Nothing is published.
+- The app sends nothing to the project: no analytics, no usage pings. The public website counts visits and clicks with GoatCounter (no cookies, nothing that identifies you, and browsers that send Do Not Track or Global Privacy Control are not counted).
 - ReelShelf never asks for your Instagram password. It reads the login already in your browser on the same computer, the same way yt-dlp and gallery-dl do.
-- For each on-topic reel, its frames and transcript go to Claude through your Claude Code CLI to write the entry and search the web. Off-topic reels only have their caption checked.
+- What leaves your computer depends on the AI you choose. **Claude**: each kept post's frames and transcript go to Claude through your Claude Code CLI, which also searches the web for links. **Another hosted model**: the caption, transcript and on-screen text of each kept post. **Free local model**: the post stays on your computer; only the names it looks up for links (a book title, a tool) go to a web search. Off-topic posts only have their caption checked.
+- If the AI stops (a plan limit, a stopped local model, a refused key), ReelShelf pauses the AI steps and keeps every post in line instead of marking them failed. If your browser is logged out of Instagram, downloads for that account wait until you log in and press Resume. Pausing is remembered across restarts.
+- Strong swearing and slurs are masked in notes and digests (f***).
 - ReelShelf never re-hosts creators' videos, and inspiration is linked, never copied. Every entry links back to the original post.
-- Downloading from Instagram may be against its Terms of Use. ReelShelf is meant for personal study of posts you saved, at a slow, human pace.
+- Automated access to Instagram is against its Terms of Use, and Instagram can ask you to verify or briefly limit an account that makes many requests. ReelShelf reads one post at a time with pauses, and setup asks you to acknowledge this before it touches Instagram. Use it on your own account, for personal study of posts you saved, at your own risk.
+
+## Launch numbers (maintainers)
+
+- `npm run release` tags `v<version>` and attaches `reelshelf.tar.gz`. The installer downloads that file, so GitHub counts each install.
+- `npm run links [campaign]` prints a tagged website link for each place you post (Reddit, Hacker News, X, LinkedIn, Product Hunt), so you can see which post brought people.
+- `npm run stats` shows stars, downloads, clones, referring sites and, with `GOATCOUNTER_API_KEY` in `.env`, website visits, install-line copies and GitHub clicks. Each run saves a snapshot to `data/stats.jsonl`, since GitHub keeps traffic for 14 days only.
+- The GoatCounter site code lives in package.json (`"reelshelf": { "goatcounter": "<code>" }`). Empty means the website counts nothing.
 
 ## Project layout
 
@@ -140,7 +203,7 @@ data/      your library, digests and logs (git-ignored)
 
 ## Make it yours
 
-The code is small, has no npm dependencies, and is written to be changed with a coding agent. Open the folder in Claude Code (or Codex, Gemini CLI, Cursor) and ask for what you want: "keep fitness reels too", "add a Notion export", "show creators' follower counts". [`AGENTS.md`](AGENTS.md) tells the agent how the project fits together, how to test, and the rules it must keep (privacy, pacing, no re-hosting). Most behaviour changes are edits to the Markdown prompts in `prompts/`.
+The code is small, has no npm dependencies, and is written to be changed with a coding agent. Open the folder in Claude Code (or Codex, Gemini CLI, Cursor) and ask for what you want: "group recipes by cuisine", "add a Notion export", "show creators' follower counts". [`AGENTS.md`](AGENTS.md) tells the agent how the project fits together, how to test, and the rules it must keep (privacy, pacing, no re-hosting). Most behaviour changes are edits to the Markdown prompts in `prompts/`.
 
 Pull requests welcome.
 

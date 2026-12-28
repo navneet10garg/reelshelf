@@ -3,6 +3,7 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { normalizeInterests, checkInterests } from './interests.mjs';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const env = (k, d) => (process.env[k] ?? '').trim() || d;
@@ -13,7 +14,11 @@ export const config = {
   port: num('PORT', 4747),
   accessToken: env('ACCESS_TOKEN', ''),
   dataDir: resolve(ROOT, env('DATA_DIR', 'data')),
+  demo: env('DEMO', '') === '1',                         // the example library: read-only, never touches Instagram or an AI
   modelsDir: resolve(ROOT, env('MODELS_DIR', 'models')),
+
+  // What to keep: a list of interests (Settings, or INTERESTS="Cooking & recipes, Travel"). Empty = anything practical.
+  interests: (l => { const e = checkInterests(l); if (e) console.warn(`[config] INTERESTS ignored: ${e}`); return e ? [] : l; })(normalizeInterests(env('INTERESTS', ''))),
 
   maxAgeDays: num('MAX_AGE_DAYS', 0),          // 0 = whole backlog
   pauseSeconds: num('PAUSE_SECONDS', 15),      // between Instagram downloads (randomised)
@@ -29,6 +34,15 @@ export const config = {
   claude: env('CLAUDE_BIN', 'claude'),
   triageModel: env('TRIAGE_MODEL', 'haiku'),
   entryModel: env('ENTRY_MODEL', 'sonnet'),
+
+  // Free mode: LLM=local runs both AI steps on an open model in Ollama on this machine ($0, slower, less precise).
+  llm: env('LLM', 'claude'),                            // claude | local | api
+  ollamaUrl: env('OLLAMA_URL', 'http://127.0.0.1:11434'),
+  localModel: env('LOCAL_MODEL', 'qwen2.5:7b'),
+  // Any other model: LLM=api talks to an OpenAI-compatible server (LM Studio, OpenRouter, OpenAI, Gemini, Groq, Mistral...).
+  apiBaseUrl: env('LLM_BASE_URL', ''),                 // e.g. http://127.0.0.1:1234/v1 or https://openrouter.ai/api/v1
+  apiModel: env('LLM_MODEL', ''),
+  apiKey: env('LLM_API_KEY', ''),                       // not needed for servers on this computer
 
   // Daily digest and its delivery channels (each optional).
   digestEnabled: env('DIGEST_ENABLED', '') === '1', // the running app sends the digest daily at digestTime
@@ -49,19 +63,25 @@ export const config = {
 };
 
 // Keys the Settings screen may change (and that data/settings.json may hold).
+// Types: string, number, boolean, list (an array of short strings).
 export const EDITABLE = {
+  interests: 'list',
   instagramUser: 'string', cookiesFromBrowser: 'string', autoSyncHours: 'number',
+  llm: 'string', localModel: 'string', apiBaseUrl: 'string', apiModel: 'string', apiKey: 'string',
   digestEnabled: 'boolean', digestTime: 'string',
   slackWebhookUrl: 'string', smtpHost: 'string', smtpPort: 'number', smtpUser: 'string', smtpPass: 'string',
   mailFrom: 'string', mailTo: 'string',
   twilioAccountSid: 'string', twilioAuthToken: 'string', whatsappFrom: 'string', whatsappTo: 'string',
 };
-export const SECRETS = ['slackWebhookUrl', 'smtpPass', 'twilioAuthToken'];
+export const SECRETS = ['slackWebhookUrl', 'smtpPass', 'twilioAuthToken', 'apiKey'];
 export const settingsFile = join(config.dataDir, 'settings.json');
 if (existsSync(settingsFile)) {
   try {
     const saved = JSON.parse(readFileSync(settingsFile, 'utf8'));
-    for (const [k, t] of Object.entries(EDITABLE)) if (typeof saved[k] === t) config[k] = saved[k];
+    for (const [k, t] of Object.entries(EDITABLE)) {
+      if (t === 'list') { if (Array.isArray(saved[k]) && !checkInterests(saved[k])) config[k] = saved[k]; }
+      else if (typeof saved[k] === t) config[k] = saved[k];
+    }
   } catch (e) { console.warn(`[settings] could not read ${settingsFile}: ${e.message}`); }
 }
 
@@ -71,4 +91,5 @@ export const paths = {
   work: join(config.dataDir, 'work'),     // temporary: video, frames, transcript
   digests: join(config.dataDir, 'digests'), // daily digest documents
   logs: join(config.dataDir, 'logs'),       // scheduled job output
+  thumbs: join(config.dataDir, 'thumbs'),   // small covers for the post picker, one folder per account
 };
