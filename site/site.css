@@ -467,3 +467,6 @@ html:not([data-mode="app"]) .only-app{display:none!important}
 .os-pick button[aria-selected="true"]{background:var(--ink);color:var(--paper-solid)}
 .os-pick button:focus-visible{outline:2px solid var(--cobalt);outline-offset:2px}
 .os-note{display:block;margin-top:10px;font-size:13.5px;color:var(--ink2)}
+.isteps li>*{grid-column:2}
+.isteps li::before{grid-row:1/span 8}
+.os-pick{justify-self:start}
