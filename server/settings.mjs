@@ -66,7 +66,9 @@ export function publicSettings() {
   for (const k of SECRETS) out[`${k}Set`] = !!config[k];
   out.demo = config.demo;
   out.repo = REPO;
-  out.browsers = BROWSERS;
+  out.os = process.platform;
+  // Windows: Firefox first, and Chromium browsers last (their cookies can't be read there; see accounts.browserWorks).
+  out.browsers = process.platform === 'win32' ? ['firefox', ...BROWSERS.filter(b => b !== 'firefox' && b !== 'safari')] : BROWSERS.filter(b => process.platform === 'darwin' || b !== 'safari');
   out.interestPresets = INTEREST_PRESETS;
   return out;
 }

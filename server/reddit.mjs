@@ -18,7 +18,7 @@ function friendly(stderr, s) {
   if (/ENOENT/.test(stderr)) return 'gallery-dl is not installed. Run npm run setup.';
   if (BLOCKED.test(stderr)) return "Reddit blocked this request with its bot check, so Unsavely stopped. It won't try to get around it. Try again later, or keep using your other libraries.";
   if (/429|rate.?limit|too many/i.test(stderr)) return 'Reddit asked us to slow down. Try again in 15 minutes.';
-  if (/cookies|keyring|decrypt|Keychain/i.test(stderr)) return `Could not read ${b}'s cookies. Allow access when macOS asks, or pick another browser.`;
+  if (/cookies|keyring|decrypt|Keychain/i.test(stderr)) return `Could not read ${b}'s cookies. ${process.platform === 'darwin' ? 'Allow access when macOS asks, or pick another browser.' : process.platform === 'win32' ? 'Close the browser and try again, or use Firefox.' : 'Pick another browser.'}`;
   if (/403|forbidden|401|private/i.test(stderr)) return `${b} isn't logged in to Reddit as u/${s.handle}. Open reddit.com in ${b}, log in as u/${s.handle}, then try again.`;
   if (/404|not found|does not exist/i.test(stderr)) return `There is no Reddit account called u/${s.handle}. Check the username.`;
   return (stderr.trim().split('\n').filter(l => /error/i.test(l)).pop() || 'Could not read Reddit just now.').slice(0, 300);

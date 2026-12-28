@@ -29,7 +29,7 @@ function friendly(stderr, s) {
   stderr = String(stderr).split('\n').filter(l => !/\[cookies\]\[info\]|\[twitter\]\[info\]/.test(l)).join('\n');
   if (/ENOENT/.test(stderr)) return 'gallery-dl is not installed. Run npm run setup.';
   if (/429|rate.?limit/i.test(stderr)) return 'X asked us to slow down. Try again in 15 minutes.';
-  if (/cookies|keyring|decrypt|Keychain/i.test(stderr)) return `Could not read ${b}'s cookies. Allow access when macOS asks, or pick another browser.`;
+  if (/cookies|keyring|decrypt|Keychain/i.test(stderr)) return `Could not read ${b}'s cookies. ${process.platform === 'darwin' ? 'Allow access when macOS asks, or pick another browser.' : process.platform === 'win32' ? 'Close the browser and try again, or use Firefox.' : 'Pick another browser.'}`;
   if (/401|403|login|authenticat/i.test(stderr)) return `${b} isn't logged in to X. Open x.com in ${b}, log in as @${s.handle}, then try again.`;
   if (/NotFound|404|does not exist|User .* not found/i.test(stderr)) return `There is no X account called @${s.handle}. Check the username.`;
   return (stderr.trim().split('\n').filter(l => /error/i.test(l)).pop() || 'Could not read X just now.').slice(0, 300);

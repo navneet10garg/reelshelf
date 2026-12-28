@@ -24,12 +24,12 @@ export const config = {
   pauseSeconds: num('PAUSE_SECONDS', 15),      // between Instagram downloads (randomised)
   analyzeConcurrency: num('ANALYZE_CONCURRENCY', 3),
 
-  cookiesFromBrowser: env('COOKIES_FROM_BROWSER', 'chrome'), // browser on this machine that is logged in to Instagram
+  cookiesFromBrowser: env('COOKIES_FROM_BROWSER', process.platform === 'win32' ? 'firefox' : 'chrome'), // browser on this machine that is logged in to Instagram
   instagramUser: env('INSTAGRAM_USER', ''),         // whose Saved list to import
   autoSyncHours: num('AUTO_SYNC_HOURS', 6),          // check Saved for new posts this often (0 = off)
   gallerydl: env('GALLERY_DL_BIN', 'gallery-dl'),
   ytdlp: env('YTDLP_BIN', 'yt-dlp'),
-  python: resolve(ROOT, env('PYTHON_BIN', '.venv/bin/python')),
+  python: resolve(ROOT, env('PYTHON_BIN', process.platform === 'win32' ? '.venv/Scripts/python.exe' : '.venv/bin/python')),
 
   claude: env('CLAUDE_BIN', 'claude'),
   triageModel: env('TRIAGE_MODEL', 'haiku'),

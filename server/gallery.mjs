@@ -1,7 +1,7 @@
 // gallery-dl with the browser's own login for one site: Instagram, X and Reddit.
 // The browser's cookies for that site are exported to a private temp file, which is read for the session's user
 // id and deleted at once. Nothing else is read from it, and no password is ever involved.
-import { spawn } from 'node:child_process';
+import { spawnBin } from './bin.mjs';
 import { mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { randomBytes } from 'node:crypto';
@@ -21,11 +21,15 @@ export const where = s => `${browserName(s.browser)}${s.profile ? ` (profile "${
 
 // Run gallery-dl as the browser (profile) in s, for s.platform. onLine streams stdout line by line.
 export function runGallery(s, args, onLine, { describe = e => e } = {}) {
+  if (!accounts.browserWorks(s.browser)) {
+    const site = { x: 'X', reddit: 'Reddit' }[accounts.platformOf(s)] || 'Instagram';
+    return Promise.reject(new Error(`On Windows, ${browserName(s.browser)} keeps its logins locked to itself, so Unsavely can't use them. Log in to ${site} in Firefox, then choose Firefox here.`));
+  }
   mkdirSync(config.dataDir, { recursive: true, mode: 0o700 });
   const tmp = join(config.dataDir, `.who-${randomBytes(6).toString('hex')}.txt`);
   const platform = accounts.platformOf(s);
   return new Promise((resolve, reject) => {
-    const p = spawn(config.gallerydl, ['--cookies-from-browser', accounts.cookieSpec(s, true), '--cookies-export', tmp, ...args], { stdio: ['ignore', 'pipe', 'pipe'] });
+    const p = spawnBin(config.gallerydl, ['--cookies-from-browser', accounts.cookieSpec(s, true), '--cookies-export', tmp, ...args], { stdio: ['ignore', 'pipe', 'pipe'] });
     let buf = '', out = '', err = '';
     p.stdout.on('data', d => {
       if (!onLine) { out += d; return; }

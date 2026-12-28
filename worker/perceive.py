@@ -10,7 +10,7 @@ Reads <reel_dir>/video.mp4 and writes:
 For photo and carousel posts (<reel_dir>/images/ instead of a video) it writes:
   frames/NN_slide.jpg   each slide, resized
   palette.json          as above, per slide
-  ocr.txt               the text on each slide, read on this machine with Apple Vision (macOS)
+  ocr.txt               the text on each slide, read on this machine (Apple Vision on macOS, Windows OCR on Windows)
 
 With RS_OCR_FRAMES=1 (free mode, where a text-only model writes the entry) video frames get ocr.txt too.
 """
@@ -20,6 +20,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 
 from PIL import Image, ImageChops, ImageStat
@@ -112,7 +113,10 @@ def transcribe(video, models, work):
 
 
 def ocr(path):
-    """On-device text recognition (Apple Vision via ocrmac). Returns '' where unavailable."""
+    """On-device text recognition: Apple Vision on macOS (ocrmac), the built-in Windows OCR on Windows (winocr).
+    Returns '' where unavailable (Linux, or no OCR language installed)."""
+    if sys.platform == "win32":
+        return ocr_windows(path)
     try:
         from ocrmac import ocrmac
         rows = ocrmac.OCR(path, recognition_level="accurate").recognize()
@@ -121,6 +125,25 @@ def ocr(path):
     # rows: (text, confidence, (x, y, w, h)) with y from the bottom; read top to bottom.
     rows = sorted(rows, key=lambda r: (-round(r[2][1], 2), r[2][0]))
     return "\n".join(r[0] for r in rows if r[1] >= 0.3)
+
+
+def ocr_windows(path):
+    """Windows.Media.Ocr through winocr, in the languages of the Windows user (English as a fallback)."""
+    try:
+        import winocr
+        img = Image.open(path).convert("RGB")
+        langs = [l for l in os.environ.get("OCR_LANGS", "").split(",") if l] or ["en"]
+        for lang in langs:
+            try:
+                res = winocr.recognize_pil_sync(img, lang)
+            except Exception:
+                continue
+            lines = [ln.get("text", "") for ln in res.get("lines", [])] if isinstance(res, dict) else []
+            if lines:
+                return "\n".join(lines)
+        return ""
+    except Exception:
+        return ""
 
 
 def perceive_images(reel_dir):

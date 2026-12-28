@@ -13,6 +13,7 @@ export const LABEL = 'com.reelshelf.daily';
 const action = process.argv[2];
 const dryRun = process.argv.includes('--dry-run');
 const mac = process.platform === 'darwin';
+const win = process.platform === 'win32';
 
 export function parseTime(s, name) {
   const m = String(s).trim().match(/^(\d{1,2}):(\d{2})$/);
@@ -66,9 +67,32 @@ const agentsDir = join(homedir(), 'Library', 'LaunchAgents');
 const domain = `gui/${userInfo().uid}`;
 const launchctl = (...a) => { try { execFileSync('launchctl', a, { stdio: 'ignore' }); return true; } catch { return false; } };
 
+// Windows: one small .cmd per job (in data/schedule/) and a daily Task Scheduler task that runs it. Task
+// Scheduler's command line is limited to 261 characters, so the .cmd holds the real command.
+export function winCmd(j) {
+  const q = s => `"${s}"`;
+  return `@echo off\r\ncd /d ${q(ROOT)}\r\n${[process.execPath, ...nodeArgs(j.script).slice(1)].map(q).join(' ')} >> ${q(j.log)} 2>&1\r\n`;
+}
+const taskName = j => `Unsavely\\${j.script.replace('.mjs', '')}`;
+const schtasks = (...a) => { try { execFileSync('schtasks', a, { stdio: 'ignore', windowsHide: true }); return true; } catch { return false; } };
+const hhmm = t => `${String(t.hour).padStart(2, '0')}:${String(t.minute).padStart(2, '0')}`;
+
+function installWin(js) {
+  const dir = join(config.dataDir, 'schedule');
+  for (const j of js) {
+    const file = join(dir, j.script.replace('.mjs', '.cmd'));
+    if (dryRun) { console.log(`# would write ${file} and a daily task "${taskName(j)}" at ${hhmm(j.time)}\n${winCmd(j)}`); continue; }
+    mkdirSync(dir, { recursive: true }); mkdirSync(paths.logs, { recursive: true });
+    writeFileSync(file, winCmd(j));
+    if (!schtasks('/Create', '/F', '/SC', 'DAILY', '/ST', hhmm(j.time), '/TN', taskName(j), '/TR', `"${file}"`)) throw new Error(`Task Scheduler could not add ${taskName(j)}`);
+    console.log(`Added ${taskName(j)}: daily at ${hhmm(j.time)} → ${j.script}, log ${j.log}`);
+  }
+  if (!dryRun) console.log('\nThe tasks run while you are signed in to Windows. Logs are in data\\logs\\.');
+}
+
 function install() {
   const js = jobs();
-  const hhmm = t => `${String(t.hour).padStart(2, '0')}:${String(t.minute).padStart(2, '0')}`;
+  if (win) return installWin(js);
   if (!mac) {
     console.log('Add these lines with `crontab -e` (times are local):\n');
     js.forEach(j => console.log(cronLine(j)));
@@ -89,6 +113,13 @@ function install() {
 }
 
 function uninstall() {
+  if (win) {
+    for (const j of jobs()) {
+      if (dryRun) { console.log(`would delete the task ${taskName(j)}`); continue; }
+      console.log(schtasks('/Delete', '/F', '/TN', taskName(j)) ? `Removed ${taskName(j)}` : `${taskName(j)} was not installed`);
+    }
+    return;
+  }
   if (!mac) { console.log(`Remove the Unsavely lines (scripts/process.mjs, scripts/digest.mjs) with \`crontab -e\`.`); return; }
   for (const label of [`${LABEL}.process`, `${LABEL}.digest`]) {
     const file = join(agentsDir, `${label}.plist`);

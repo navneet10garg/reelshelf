@@ -86,19 +86,26 @@ export function remove(id, opts) {
 const DOMAIN = { instagram: '.instagram.com', x: '.x.com', reddit: '.reddit.com' };
 export const cookieSpec = (a, domain = false) => `${a.browser}${domain ? `/${DOMAIN[platformOf(a)]}` : ''}${a.profile ? `:${a.profile}` : ''}`;
 
-// Browser profiles on this Mac (Chrome-family keeps a list in "Local State"). Only folder and display name are read.
+// Browser profiles on this computer (Chrome-family keeps a list in "Local State"). Only folder and display name are read.
 const PROFILE_HOME = {
-  chrome: 'Google/Chrome', chromium: 'Chromium', brave: 'BraveSoftware/Brave-Browser', edge: 'Microsoft Edge', vivaldi: 'Vivaldi',
+  darwin: { chrome: 'Google/Chrome', chromium: 'Chromium', brave: 'BraveSoftware/Brave-Browser', edge: 'Microsoft Edge', vivaldi: 'Vivaldi' },
+  win32: { chrome: 'Google/Chrome/User Data', chromium: 'Chromium/User Data', brave: 'BraveSoftware/Brave-Browser/User Data', edge: 'Microsoft/Edge/User Data', vivaldi: 'Vivaldi/User Data' },
+  linux: { chrome: 'google-chrome', chromium: 'chromium', brave: 'BraveSoftware/Brave-Browser', edge: 'microsoft-edge', vivaldi: 'vivaldi' },
 };
+const appData = () => process.platform === 'darwin' ? join(homedir(), 'Library', 'Application Support')
+  : process.platform === 'win32' ? (process.env.LOCALAPPDATA || join(homedir(), 'AppData', 'Local')) : join(homedir(), '.config');
 export function browserProfiles(browser) {
-  const base = PROFILE_HOME[browser];
+  const base = (PROFILE_HOME[process.platform] || PROFILE_HOME.linux)[browser];
   if (!base) return [];
-  const file = join(homedir(), 'Library', 'Application Support', base, 'Local State');
+  const file = join(appData(), ...base.split('/'), 'Local State');
   try {
     const cache = JSON.parse(readFileSync(file, 'utf8')).profile?.info_cache || {};
     return Object.entries(cache).map(([dir, v]) => ({ dir, name: String(v?.name || dir).slice(0, 60) })).filter(p => /^[\w .-]{1,60}$/.test(p.dir));
   } catch { return []; }
 }
+// On Windows, Chrome, Edge and other Chromium browsers lock their cookies to themselves (app-bound encryption,
+// since Chrome 127), so no outside program can reuse their logins. Firefox keeps working.
+export const browserWorks = b => process.platform !== 'win32' || ['firefox'].includes(b);
 export const PROFILE_DIR = /^[\w .-]{1,60}$/;
 
 // First run after upgrading: the single library that existed becomes the first account.

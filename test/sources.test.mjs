@@ -64,3 +64,10 @@ test('the same handle on two sites is two separate accounts, and each keeps its 
   assert.equal(accounts.byHandle('samename', 'reddit').id, rd.id);
   assert.equal(accounts.cookieSpec({ ...xa, browser: 'chrome' }, true), 'chrome/.x.com');
 });
+
+test('Windows: an npm .cmd launcher is read to find the script it runs', async () => {
+  const { shimScript } = await import('../server/bin.mjs');
+  const npm9 = '@ECHO off\r\nGOTO start\r\n:start\r\nSETLOCAL\r\nSET dp0=%~dp0\r\n"%_prog%"  "%dp0%\\node_modules\\@anthropic-ai\\claude-code\\cli.js" %*\r\n';
+  assert.match(shimScript('C:\\Users\\a\\AppData\\Roaming\\npm\\claude.cmd', npm9).replace(/\\/g, '/'), /npm\/node_modules\/@anthropic-ai\/claude-code\/cli\.js$/);
+  assert.equal(shimScript('C:\\x\\tool.cmd', '@echo off\r\ntool.exe %*'), null);
+});

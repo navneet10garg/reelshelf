@@ -17,3 +17,7 @@ node_modules/
 
 # Local test copies made by scripts/try.sh
 .try/
+
+# Windows: tools fetched by setup.ps1 and the launcher made by install.ps1
+tools/
+Unsavely.cmd

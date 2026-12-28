@@ -1,0 +1,91 @@
+# One-time setup on Windows: system tools, the speech model and the Python environment.
+# Safe to run again; it skips anything already present.
+#   npm run setup                Claude mode (needs Claude Code, signed in)
+#   npm run setup -- --free      free mode: open models in Ollama on this PC, no subscription
+param([switch]$free)
+$ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'   # Invoke-WebRequest is many times slower with the progress bar
+if ($args -contains '--free' -or $env:FREE -eq '1') { $free = $true }
+Set-Location (Join-Path $PSScriptRoot '..')
+$Root = (Get-Location).Path
+$LocalModel = if ($env:LOCAL_MODEL) { $env:LOCAL_MODEL } else { 'qwen2.5:7b' }
+
+function Say($t) { Write-Host "`n$t" -ForegroundColor Cyan }
+function Have($c) { [bool](Get-Command $c -ErrorAction SilentlyContinue) }
+function RefreshPath { $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User') }
+function WingetInstall($id, $what) {
+  if (-not (Have 'winget')) { throw "$what is missing and winget is not available. Install $what, then run this again." }
+  Write-Host "Installing $what..."
+  winget install --id $id -e --silent --accept-source-agreements --accept-package-agreements | Out-Null
+  RefreshPath
+}
+# Large files: curl.exe ships with Windows 10 and 11 and is much faster than Invoke-WebRequest.
+function Download($url, $out) {
+  if (Test-Path $out) { return }
+  $tmp = "$out.part"
+  & curl.exe -L --fail --retry 3 -o $tmp $url
+  if ($LASTEXITCODE -ne 0) { throw "Download failed: $url" }
+  Move-Item $tmp $out -Force
+}
+
+Say '1/4  System tools (ffmpeg, Python, whisper.cpp)'
+if (-not (Have 'ffmpeg')) { WingetInstall 'Gyan.FFmpeg' 'ffmpeg' }
+$py = $null
+foreach ($c in @('py -3.12', 'py -3', 'python')) {
+  $exe, $a = $c.Split(' ')
+  if (Have $exe) { try { & $exe @a -c "import sys; assert sys.version_info >= (3, 10)" 2>$null; if ($LASTEXITCODE -eq 0) { $py = $c; break } } catch {} }
+}
+if (-not $py) { WingetInstall 'Python.Python.3.12' 'Python 3.12'; $py = 'py -3.12'; if (-not (Have 'py')) { $py = 'python' } }
+
+$whisperDir = Join-Path $Root 'tools\whisper'
+if (-not (Test-Path (Join-Path $whisperDir 'whisper-cli.exe'))) {
+  Write-Host 'Getting whisper.cpp (speech to text) from its official GitHub releases...'
+  $arm = $env:PROCESSOR_ARCHITECTURE -eq 'ARM64'
+  $want = if ($arm) { 'whisper-bin-win-cpu-arm64.zip' } else { 'whisper-bin-x64.zip' }
+  $rels = Invoke-RestMethod 'https://api.github.com/repos/ggml-org/whisper.cpp/releases?per_page=10' -Headers @{ 'User-Agent' = 'unsavely-setup' }
+  $asset = $rels | ForEach-Object { $_.assets } | Where-Object { $_.name -eq $want } | Select-Object -First 1
+  if (-not $asset) { throw "Could not find $want in the whisper.cpp releases." }
+  $zip = Join-Path $env:TEMP $want
+  Download $asset.browser_download_url $zip
+  $tmp = Join-Path $env:TEMP 'unsavely-whisper'
+  if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
+  Expand-Archive $zip $tmp -Force
+  $cli = Get-ChildItem $tmp -Recurse -Filter 'whisper-cli.exe' | Select-Object -First 1
+  if (-not $cli) { throw 'whisper-cli.exe was not in the download.' }
+  New-Item -ItemType Directory -Force $whisperDir | Out-Null
+  Copy-Item (Join-Path $cli.DirectoryName '*') $whisperDir -Recurse -Force
+  Remove-Item $tmp -Recurse -Force; Remove-Item $zip -Force
+}
+
+Say '2/4  Claude Code'
+$claude = (Have 'claude') -or (Test-Path (Join-Path $HOME '.local\bin\claude.exe'))
+if ($free) { Write-Host 'Free mode: Claude Code not needed' }
+elseif (-not $claude -and $env:CI -ne 'true') {
+  Write-Host 'Claude Code is not installed. Install it and sign in (https://claude.com/claude-code), or run: npm run setup -- --free'
+  exit 1
+}
+
+Say '3/4  Speech model (Whisper large-v3-turbo, about 1.6 GB) and voice detection'
+New-Item -ItemType Directory -Force 'models' | Out-Null
+if ($env:SKIP_MODELS -eq '1') { Write-Host 'Skipped (SKIP_MODELS=1)' } else {
+Download 'https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo.bin' 'models\ggml-large-v3-turbo.bin'
+Download 'https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v5.1.2.bin' 'models\ggml-silero-v5.1.2.bin'
+}
+
+Say '4/4  Python environment (with gallery-dl, yt-dlp and Windows OCR)'
+if (-not (Test-Path '.venv\Scripts\python.exe')) { $exe, $a = $py.Split(' '); & $exe @a -m venv .venv }
+& .venv\Scripts\python.exe -m pip install -q --upgrade pip
+& .venv\Scripts\python.exe -m pip install -q -r worker\requirements.txt
+if ($LASTEXITCODE -ne 0) { throw 'Installing the Python packages failed.' }
+
+if (-not (Test-Path '.env')) { Copy-Item '.env.example' '.env' }
+
+if ($free) {
+  Say "Free mode: Ollama and the local model ($LocalModel, about 4.7 GB)"
+  if (-not (Have 'ollama')) { WingetInstall 'Ollama.Ollama' 'Ollama' }
+  $i = 0; while ($true) { & ollama list 2>$null | Out-Null; if ($LASTEXITCODE -eq 0) { break }; $i++; if ($i -gt 30) { throw 'Ollama did not start. Open the Ollama app, then run this again.' }; Start-Sleep 1 }
+  if (-not ((& ollama list) -match [regex]::Escape($LocalModel))) { & ollama pull $LocalModel }
+  if (-not (Select-String -Path '.env' -Pattern '^LLM=' -Quiet)) { Add-Content '.env' "`n# Free mode (set by npm run setup -- --free)`nLLM=local" }
+}
+Write-Host "`nDone. Start with:  npm start   then open http://127.0.0.1:4747" -ForegroundColor Green
+Write-Host 'On Windows, log in to Instagram, X or Reddit in Firefox: Chrome and Edge keep their logins locked to themselves.'

@@ -122,8 +122,8 @@ function enginePanel() {
   let detail = '';
   if (mode === 'claude' && eng?.ready) detail = `<p class="hint">Claude reads each kept post's frames, slides and transcript, and searches the web for the real links. ${ext('https://claude.com/claude-code', 'About Claude Code')}</p>`;
   else if (mode === 'claude') detail = `<div class="explain"><p><b>Set up once</b></p><ol>
-      <li>Install Claude Code: ${ext('https://code.claude.com/docs/en/setup', 'install guide')}. One command in Terminal.</li>
-      <li>Run <code>claude</code> once in Terminal and sign in with your Claude Pro or Max plan.</li>
+      <li>Install Claude Code: ${ext('https://code.claude.com/docs/en/setup', 'install guide')}. One command in ${termName()}.</li>
+      <li>Run <code>claude</code> once in ${termName()} and sign in with your Claude Pro or Max plan.</li>
       <li>Come back and press <b>Check again</b>.</li></ol>
       <p class="hint">Claude reads each kept post's frames, slides and transcript, and searches the web for the real links. ${ext('https://claude.com/claude-code', 'About Claude Code')}</p></div>`;
   if (mode === 'local') {
@@ -131,7 +131,7 @@ function enginePanel() {
     detail = `<div class="explain"><p><b>Which free model</b></p>
       <div class="model-picks" role="radiogroup" aria-label="Local model">${picks.map(m => { const info = OLLAMA_PICKS.find(p => p[0] === m)?.[1] || 'Installed';
         return `<button type="button" class="mpick" role="radio" aria-checked="${st.localModel === m}" data-local-model="${esc(m)}"><b>${esc(m)}</b><span>${esc(info)}</span><i>${have.has(m) ? 'Installed' : 'Not downloaded'}</i></button>`; }).join('')}</div>
-      ${have.has(st.localModel) ? '' : `<p>To download <b>${esc(st.localModel)}</b>, run in Terminal: <code>ollama pull ${esc(st.localModel)}</code>, then press <b>Check again</b>.</p>`}
+      ${have.has(st.localModel) ? '' : `<p>To download <b>${esc(st.localModel)}</b>, run in ${termName()}: <code>ollama pull ${esc(st.localModel)}</code>, then press <b>Check again</b>.</p>`}
       <p class="hint">No Ollama yet? ${ext('https://ollama.com/download', 'Download Ollama')}, or run <code>npm run setup -- --free</code> in the Unsavely folder. Browse every model in the ${ext('https://ollama.com/library', 'Ollama library')}. Pick one under 10B parameters unless your computer has lots of memory.</p></div>`;
   }
   if (mode === 'api') {
@@ -157,7 +157,7 @@ function enginePanel() {
     </div>${status}${detail}`;
 }
 function engineHelp(mode, eng) {
-  if (mode === 'claude') return eng.installed ? 'Claude Code is installed but not signed in. Run <code>claude</code> in Terminal once, sign in, then press <b>Check again</b>.'
+  if (mode === 'claude') return eng.installed ? 'Claude Code is installed but not signed in. Run <code>claude</code> in ${termName()} once, sign in, then press <b>Check again</b>.'
     : 'Claude Code is not installed on this computer. Follow the steps below, or pick <b>Free</b>.';
   if (mode === 'local') return eng.models?.length || eng.error ? `The model <b>${esc(state.settings.localModel)}</b> is not downloaded yet.` : 'Ollama is not running on this computer. Install or start it, then press Check again.';
   return esc(eng.error || 'That model server is not answering.');
@@ -193,6 +193,9 @@ const PLAT = {
   reddit: { name: 'Reddit', open: 'https://www.reddit.com/user/me/saved/', login: 'https://www.reddit.com/login', saved: 'saved posts', what: 'Saved posts' },
 };
 // The open account's site, for wording ('Instagram', 'X', 'Reddit'), and the right verb for a post's link.
+// The computer's own words: Terminal on a Mac, PowerShell on Windows.
+const isWinOS = () => state.settings?.os === 'win32';
+const termName = () => (isWinOS() ? 'PowerShell' : 'Terminal');
 const siteName = () => PLAT[curAcct()?.platform || 'instagram'].name;
 const openLabel = u => (/^https:\/\/(www\.)?reddit\.com\//.test(u || '') ? 'Open on Reddit' : /^https:\/\/(x|twitter)\.com\//.test(u || '') ? 'Open on X' : 'Watch on Instagram');
 const platform = () => (PLAT[state.platform] ? state.platform : PLAT[localStorage.getItem('rs.platform')] ? localStorage.getItem('rs.platform') : 'instagram');
@@ -260,7 +263,8 @@ function stepConnect() {
     <p class="sub">Tell Unsavely which browser you just used and your ${PLAT[p].name} username. It checks that it can see your ${PLAT[p].saved}.</p>
     ${connectForm('start')}
     ${p === 'x' ? `<label class="field"><span>Lists to read too (optional)</span><textarea id="xLists" rows="2" placeholder="https://x.com/i/lists/123456"></textarea><small>Paste the address of any X List, one per line. Bookmarks are always read.</small></label>` : ''}
-    <div class="explain"><p><b>A Mac pop-up may appear</b></p>It says something like "node wants to use your confidential information stored in Chrome Safe Storage". That is Unsavely asking to use your browser's ${PLAT[p].name} login. Type your <b>Mac</b> password (the one you use to unlock this computer) and choose <b>Always Allow</b>, so it doesn't ask every time.</div>
+    ${isWinOS() ? `<div class="explain"><p><b>On Windows, use Firefox</b></p>Chrome and Edge keep their logins locked to themselves on Windows, so no other app can use them. Log in to ${PLAT[p].name} in Firefox, then choose Firefox above.</div>`
+      : `<div class="explain"><p><b>A Mac pop-up may appear</b></p>It says something like "node wants to use your confidential information stored in Chrome Safe Storage". That is Unsavely asking to use your browser's ${PLAT[p].name} login. Type your <b>Mac</b> password (the one you use to unlock this computer) and choose <b>Always Allow</b>, so it doesn't ask every time.</div>`}
     ${connectNext()}`;
 }
 // Continue adds the account (checked again on the server). If another account was open, say what happens to it first.
@@ -901,11 +905,11 @@ const val = id => { const el = document.getElementById(id); return el ? (el.type
 function connectForm(prefix) {
   const st = state.settings || {};
   return `<div class="form-grid">
-      <label class="field"><span>Browser you use for ${PLAT[platform()].name}</span><select id="${prefix}Browser">${(st.browsers || ['chrome']).map(b => `<option value="${b}"${b === st.cookiesFromBrowser ? ' selected' : ''}>${BROWSER_LABEL[b] || b}</option>`).join('')}</select></label>
+      <label class="field"><span>Browser you use for ${PLAT[platform()].name}</span><select id="${prefix}Browser">${(st.browsers || ['chrome']).map(b => `<option value="${b}"${b === st.cookiesFromBrowser ? ' selected' : ''}>${BROWSER_LABEL[b] || b}${isWinOS() && b !== 'firefox' ? ' (locked on Windows)' : ''}</option>`).join('')}</select></label>
         <label class="field" id="${prefix}ProfWrap" hidden><span>Browser profile</span><select id="${prefix}Profile"></select><small>Each profile can be logged in to a different ${PLAT[platform()].name} account.</small></label>
     ${field(prefix + 'User', `${PLAT[platform()].name} username`, state.adding || platform() !== (curAcct()?.platform || 'instagram') ? '' : curAcct()?.handle || st.instagramUser, { placeholder: 'yourname' })}
     </div>
-    <div class="btns">${prefix === 'start' ? '' : '<a class="btn ghost" href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer">Open Instagram</a>'}
+    <div class="btns">${prefix === 'start' ? '' : `<a class="btn ghost" href="${PLAT[platform()].open}" target="_blank" rel="noopener noreferrer">Open ${PLAT[platform()].name}</a>`}
       <button class="btn" data-check="${prefix}" type="button">Check connection</button></div>
     <p class="result" id="${prefix}Result" role="status">${checkText()}</p>`;
 }

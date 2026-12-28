@@ -3,7 +3,7 @@
 import { softenEntry } from './clean.mjs';
 import { fitReadBudget } from './readbudget.mjs';
 import { readFileSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync, copyFileSync } from 'node:fs';
-import { spawn } from 'node:child_process';
+import { spawnBin } from './bin.mjs';
 import { join } from 'node:path';
 import { config, paths, ROOT } from './config.mjs';
 import { ask } from './llm.mjs';
@@ -25,7 +25,7 @@ const RATE = /429|rate.?limit|Please wait a few minutes|too many requests/i;
 
 export function run(cmd, args, { cwd } = {}) {
   return new Promise((resolve, reject) => {
-    const p = spawn(cmd, args, { cwd, stdio: ['ignore', 'pipe', 'pipe'] });
+    const p = spawnBin(cmd, args, { cwd, stdio: ['ignore', 'pipe', 'pipe'] });
     let out = '', err = '';
     p.stdout.on('data', d => { out += d; });
     p.stderr.on('data', d => { err += d; if (err.length > 20000) err = err.slice(-20000); });

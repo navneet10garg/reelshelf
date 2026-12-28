@@ -1,0 +1,42 @@
+# Tests on macOS, Linux and Windows, plus a Windows install check: setup.ps1, the Windows OCR, whisper.cpp,
+# gallery-dl and yt-dlp from the app's own Python, and the server answering.
+name: ci
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm test
+
+  windows-install:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: ffmpeg
+        run: choco install ffmpeg -y --no-progress
+      - name: npm run setup (Windows, models skipped)
+        env:
+          SKIP_MODELS: '1'
+          CI: 'true'
+        run: npm run setup
+      - name: Windows smoke test
+        run: node test/windows/smoke.mjs

@@ -10,7 +10,7 @@
   "scripts": {
     "start": "node --env-file-if-exists=.env server/index.mjs",
     "dev": "node --watch --env-file-if-exists=.env server/index.mjs",
-    "setup": "sh scripts/setup.sh",
+    "setup": "node scripts/setup.mjs",
     "test": "node --test",
     "digest": "node --env-file-if-exists=.env scripts/digest.mjs",
     "process": "node --env-file-if-exists=.env scripts/process.mjs",

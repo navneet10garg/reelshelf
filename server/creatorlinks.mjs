@@ -4,7 +4,7 @@
 //   promoCodes(text)     codes written next to "code", "coupon" or "promo"
 //   fillDealLinks(entry) products without a link get one from the caption, then from the creator's
 //                        Instagram bio (its link-in-bio page, read once, like a person opening it)
-import { spawn } from 'node:child_process';
+import { spawnBin } from './bin.mjs';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { config } from './config.mjs';
@@ -88,7 +88,7 @@ function bioLinks(handle) {
   const hit = readCache()[handle.toLowerCase()];
   if (hit && Date.now() - hit.at < 7 * 864e5) return Promise.resolve(hit.links);
   const job = chain.then(() => new Promise(resolve => {
-    const p = spawn(config.gallerydl, ['-j', `https://www.instagram.com/${handle}/info/`], { stdio: ['ignore', 'pipe', 'ignore'] });
+    const p = spawnBin(config.gallerydl, ['-j', `https://www.instagram.com/${handle}/info/`], { stdio: ['ignore', 'pipe', 'ignore'] });
     let out = '';
     p.stdout.on('data', d => { out += d; if (out.length > 3e6) p.kill(); });
     p.on('error', () => resolve([]));

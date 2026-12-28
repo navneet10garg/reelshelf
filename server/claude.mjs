@@ -1,6 +1,6 @@
 // Runs the local Claude Code CLI in print mode with a JSON schema, on the user's own Claude plan.
 // The agent may only read files in `cwd` and use web search/fetch. It cannot run commands or write files.
-import { spawn } from 'node:child_process';
+import { spawnBin } from './bin.mjs';
 import { config } from './config.mjs';
 
 export function askClaude({ prompt, schema, model, cwd, web = false, timeoutMs = 15 * 60 * 1000 }) {
@@ -8,7 +8,7 @@ export function askClaude({ prompt, schema, model, cwd, web = false, timeoutMs =
   const args = ['-p', prompt, '--model', model, '--output-format', 'json', '--json-schema', JSON.stringify(schema),
     '--allowedTools', ...tools, '--disallowedTools', 'Bash', 'Write', 'Edit', 'NotebookEdit', 'Agent', 'Task'];
   return new Promise((resolve, reject) => {
-    const p = spawn(config.claude, args, { cwd, stdio: ['ignore', 'pipe', 'pipe'] });
+    const p = spawnBin(config.claude, args, { cwd, stdio: ['ignore', 'pipe', 'pipe'] });
     let out = '', err = '';
     const timer = setTimeout(() => { p.kill('SIGTERM'); }, timeoutMs);
     p.stdout.on('data', d => { out += d; });

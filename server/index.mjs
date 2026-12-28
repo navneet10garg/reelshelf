@@ -3,7 +3,7 @@
 import { createServer } from 'node:http';
 import { createReadStream, existsSync, statSync, rmSync, readFileSync } from 'node:fs';
 import { join, extname, normalize } from 'node:path';
-import { spawn } from 'node:child_process';
+import { spawnBin } from './bin.mjs';
 import { timingSafeEqual } from 'node:crypto';
 import { config, paths, ROOT } from './config.mjs';
 import * as store from './db.mjs';
@@ -131,14 +131,14 @@ function serveFile(req, res, file, cache = 'no-cache') {
 }
 
 const which = (cmd, args = ['--version']) => new Promise(res => {
-  const p = spawn(cmd, args, { stdio: 'ignore' });
+  const p = spawnBin(cmd, args, { stdio: 'ignore' });
   p.on('error', () => res(false)); p.on('close', () => res(true));
 });
 // Claude mode: installed AND signed in. `claude auth status` answers in a fraction of a second without spending
 // any plan usage. Only the yes/no leaves this function: never the account email or organisation.
 const claudeState = () => new Promise(res => {
   let out = '';
-  const p = spawn(config.claude, ['auth', 'status'], { stdio: ['ignore', 'pipe', 'ignore'], env: process.env });
+  const p = spawnBin(config.claude, ['auth', 'status'], { stdio: ['ignore', 'pipe', 'ignore'] });
   const t = setTimeout(() => p.kill(), 8000);
   p.stdout.on('data', d => { out += d; });
   p.on('error', () => { clearTimeout(t); res({ installed: false, signedIn: false, error: 'Claude Code is not installed on this computer.' }); });
@@ -147,7 +147,7 @@ const claudeState = () => new Promise(res => {
     let s = null; try { s = JSON.parse(out); } catch {}
     if (s && typeof s.loggedIn === 'boolean') {
       const signedIn = s.loggedIn || !!process.env.ANTHROPIC_API_KEY;
-      return res({ installed: true, signedIn, error: signedIn ? null : 'Claude Code is installed but not signed in. Run claude in Terminal once and sign in.' });
+      return res({ installed: true, signedIn, error: signedIn ? null : `Claude Code is installed but not signed in. Run claude in ${process.platform === 'win32' ? 'PowerShell' : 'Terminal'} once and sign in.` });
     }
     // An older Claude Code without "auth status": it is installed, but sign-in can't be confirmed here.
     res({ installed: true, signedIn: code === 0 ? null : false, error: null });

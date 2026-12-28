@@ -42,7 +42,7 @@ function friendly(stderr, s) {
   if (/403|login|LoginRequired|AuthorizationError|redirect|checkpoint/i.test(stderr))
     return `${b} isn't logged in to Instagram. Open instagram.com in ${b}, log in as @${s.handle}, then try again.`;
   if (/429|rate.?limit|Please wait/i.test(stderr)) return 'Instagram asked us to slow down. Try again in 15 minutes.';
-  if (/cookies|keyring|decrypt|Keychain/i.test(stderr)) return `Could not read ${b}'s cookies. Allow access when macOS asks, or pick another browser.`;
+  if (/cookies|keyring|decrypt|Keychain/i.test(stderr)) return `Could not read ${b}'s cookies. ${process.platform === 'darwin' ? 'Allow access when macOS asks, or pick another browser.' : process.platform === 'win32' ? 'Close the browser and try again, or use Firefox.' : 'Pick another browser.'}`;
   if (/NotFound|404|does not exist/i.test(stderr)) return `There is no Instagram account called @${s.handle}. Check the username.`;
   if (/ENOENT/.test(stderr)) return 'gallery-dl is not installed. Run npm run setup.';
   return (stderr.trim().split('\n').filter(l => /error/i.test(l)).pop() || stderr.trim().split('\n').pop() || 'gallery-dl failed').slice(0, 300);
