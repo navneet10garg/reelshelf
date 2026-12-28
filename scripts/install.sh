@@ -6,7 +6,7 @@
 # Safe to run again: it updates the copy in ~/reelshelf and skips anything already installed.
 set -eu
 
-REPO="${REELSHELF_REPO:-https://github.com/navneet10garg/unsavely.git}"  # a fork: REELSHELF_REPO=https://github.com/you/unsavelf.git
+REPO="${REELSHELF_REPO:-https://github.com/navneet10garg/unsavely.git}"  # a fork: REELSHELF_REPO=https://github.com/you/unsavely.git
 DIR="${REELSHELF_DIR:-$HOME/reelshelf}"
 PORT="${PORT:-4747}"
 FREE=""
