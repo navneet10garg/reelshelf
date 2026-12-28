@@ -333,12 +333,15 @@
   <div class="install-card only-site">
     <h2 class="stack small"><span>Three steps to install.</span><span>Free, for good.</span></h2>
     <ol class="isteps">
-      <li><b>Install</b><span>On a Mac, one line in Terminal. Add <code>--free</code> to use the free local model. On Linux, follow the README.</span>
-        <div class="cmd"><code id="cmd">{{INSTALL}}</code><button type="button" class="copy" data-copy-from="cmd" data-stat="copy-install">Copy</button></div></li>
+      <li><b>Install</b><span>One line. On a Mac, paste it in Terminal; on Windows, in PowerShell. On Linux, follow the README.</span>
+        <div class="os-pick" role="tablist" aria-label="Your computer"><button type="button" role="tab" aria-selected="true" data-os="mac">Mac</button><button type="button" role="tab" aria-selected="false" data-os="win">Windows</button></div>
+        <div class="cmd" data-os-cmd="mac"><code id="cmd">{{INSTALL}}</code><button type="button" class="copy" data-copy-from="cmd" data-stat="copy-install">Copy</button></div>
+        <div class="cmd" data-os-cmd="win" hidden><code id="cmdWin">{{INSTALL_WIN}}</code><button type="button" class="copy" data-copy-from="cmdWin" data-stat="copy-install-windows">Copy</button></div>
+        <small class="os-note" data-os-cmd="win" hidden>On Windows, log in to Instagram, X or Reddit in Firefox: Chrome and Edge keep their logins locked to themselves.</small></li>
       <li><b>Open</b><span>Your library opens at <code>127.0.0.1:4747</code> in your browser.</span></li>
-      <li><b>Connect</b><span>Log in to Instagram in your browser, choose which saves to read, and press Read.</span></li>
+      <li><b>Connect</b><span>Log in to Instagram, X or Reddit in your browser, choose which saves to read, and press Read.</span></li>
     </ol>
-    <p class="fine">Needs macOS or Linux, Node.js 22.13 or newer and Python 3.10 or newer.</p>
+    <p class="fine">Works on macOS, Windows 10 and 11, and Linux. The installer sets up everything it needs.</p>
     <a class="btn big" data-stat="github-install" href="{{REPO}}" target="_blank" rel="noopener noreferrer">Get it on GitHub ↗</a>
   </div>
 </section>

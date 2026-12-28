@@ -103,3 +103,15 @@
     navigator.clipboard?.writeText(text).then(() => say(b.dataset.copy ? `Copied ${text}` : 'Copied. Paste it into Terminal.'), () => say(text));
   });
 })();
+
+// Install: Mac or Windows. Windows visitors see the Windows line first.
+(() => {
+  const tabs = document.querySelectorAll('[data-os]');
+  if (!tabs.length) return;
+  const show = os => {
+    tabs.forEach(t => t.setAttribute('aria-selected', String(t.dataset.os === os)));
+    document.querySelectorAll('[data-os-cmd]').forEach(el => { el.hidden = el.dataset.osCmd !== os; });
+  };
+  tabs.forEach(t => t.addEventListener('click', () => show(t.dataset.os)));
+  if (/Windows/i.test(navigator.userAgent)) show('win');
+})();

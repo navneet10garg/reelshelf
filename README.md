@@ -58,7 +58,7 @@ Everything except the Claude steps runs locally with free, open-source tools, wh
 
 ## Requirements
 
-- macOS or Linux, [Node.js 22.13+](https://nodejs.org), Python 3.10+
+- macOS, Windows 10/11 or Linux, [Node.js 22.13+](https://nodejs.org), Python 3.10+ (the Mac and Windows installers set these up)
 - [Claude Code](https://claude.com/claude-code), installed and signed in. Unsavely uses it through `claude -p`, so the analysis runs on your Claude plan with no API key.
 - About 2 GB of disk for the speech model
 
@@ -93,6 +93,24 @@ npm run setup -- --free   # installs Ollama, downloads the Qwen 2.5 7B model (~5
 4. Next time, double-click **Unsavely** on your Desktop.
 
 If Homebrew (the Mac's free app installer) is missing, the installer prints the one line to install it first.
+
+## Install (Windows 10 and 11, no coding needed)
+
+1. Open **PowerShell** (press the Windows key, type `PowerShell`, press Enter).
+2. Paste one of these lines and press Enter:
+
+   ```powershell
+   # Free: open-source models on your PC, no account or subscription
+   $env:FREE=1; irm https://raw.githubusercontent.com/navneet10garg/unsavely/main/scripts/install.ps1 | iex
+
+   # With Claude: sharper notes, uses the Claude plan you already have (install Claude Code first)
+   irm https://raw.githubusercontent.com/navneet10garg/unsavely/main/scripts/install.ps1 | iex
+   ```
+
+3. Wait while it installs Node.js, Python, ffmpeg and whisper.cpp with winget and the speech model (10 to 30 minutes the first time). Your browser opens Unsavely when it is done.
+4. Next time, open **Unsavely** from the Start menu or your Desktop.
+
+**Use Firefox on Windows.** Since Chrome 127, Chrome, Edge and other Chromium browsers on Windows lock their logins to themselves (app-bound encryption), so no other program can reuse them. Log in to Instagram, X or Reddit in Firefox and pick Firefox when you connect. Text on slides is read with the OCR built into Windows; the daily schedule (`npm run schedule:install`) uses Task Scheduler.
 
 The app then walks you through five short steps: choose free or Claude, log in to Instagram in your browser, connect, choose which saved posts to read (your newest 15 or any number, your oldest, everything, or pick them from tiles), and watch your library being built.
 

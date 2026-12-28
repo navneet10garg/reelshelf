@@ -462,3 +462,8 @@ html:not([data-mode="app"]) .only-app{display:none!important}
 .sd-digest b{font:600 15px var(--display);color:var(--ink);width:100%}
 .sd-digest span::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--signal);margin-right:7px;vertical-align:1px}
 @media (max-width:860px){.shelves-sec .split{grid-template-columns:1fr}.sd-cards{grid-template-columns:1fr 1fr}.sd-card:nth-child(3){display:none}}
+.os-pick{display:inline-flex;gap:4px;padding:4px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--rule);margin:14px 0 10px}
+.os-pick button{all:unset;cursor:pointer;padding:6px 16px;border-radius:999px;font:500 14px var(--text);color:var(--ink2)}
+.os-pick button[aria-selected="true"]{background:var(--ink);color:var(--paper-solid)}
+.os-pick button:focus-visible{outline:2px solid var(--cobalt);outline-offset:2px}
+.os-note{display:block;margin-top:10px;font-size:13.5px;color:var(--ink2)}
