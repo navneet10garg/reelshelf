@@ -37,9 +37,18 @@ for (const f of files) {
   if (t.includes('\u0000')) continue;
   if (SECRET.test(t)) hits.push(`${f}: looks like an API key or token`);
   const m = t.match(EMAIL); if (m && !/noreply|example|^you@|^name@/.test(m[0])) hits.push(`${f}: email address ${m[0]}`);
-  for (const h of handles) if (h.length > 3 && new RegExp(`\\b${h.replace(/[.]/g, '\\.')}\\b`, 'i').test(t)) hits.push(`${f}: your Instagram account ${h}`);
+  for (const h of handles) if (h.length > 3 && new RegExp(`\\b${h.replace(/[.]/g, '\\.')}\\b`, 'i').test(t)) hits.push(`${f}: your account ${h}`);
 }
 check('No personal data, keys or private files', !hits.length, hits.slice(0, 12).join('\n      '));
+
+// 3b. Everything ever committed, not just the current files: a removed file stays readable in the history.
+const history = execFileSync('git', ['log', '--all', '-p', '--no-color'], { cwd: root, encoding: 'utf8', maxBuffer: 512 * 1024 * 1024 });
+const past = [];
+if (SECRET.test(history)) past.push('an API key or token appears in an earlier commit');
+for (const h of handles) if (h.length > 3 && new RegExp(`\\b${h.replace(/[.]/g, '\\.')}\\b`, 'i').test(history)) past.push(`your account ${h} appears in an earlier commit`);
+const everFiles = git('log', '--all', '--name-only', '--format=').split('\n').filter(f => /(^|\/)(\.env|settings\.json|[^/]*\.db(-.*)?)$|^(data|\.try|media|thumbs|work)\//.test(f));
+if (everFiles.length) past.push(`private files were committed once: ${[...new Set(everFiles)].slice(0, 5).join(', ')}`);
+check('No personal data in the git history', !past.length, past.join('\n      '));
 
 // 4. The website is built and complete.
 const docs = existsSync(join(root, 'docs/index.html')) ? readFileSync(join(root, 'docs/index.html'), 'utf8') : '';
