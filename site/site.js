@@ -44,6 +44,20 @@
     }
   }
 
+  // 2. The weight of it: the wall drifts only while on screen; the sum follows the slider.
+  const owed = $('.owed');
+  if (owed) {
+    if (!still.matches) new IntersectionObserver(([e]) => owed.classList.toggle('live', e.isIntersecting)).observe(owed);
+    const n = $('#owedN'), out = $('#owedOut'), h = $('#owedH'), sat = $('#owedS');
+    const sum = () => {
+      const v = +n.value, hours = Math.round(v * 3 / 60), days = Math.max(1, Math.round(hours / 8));
+      out.textContent = v.toLocaleString('en-US');
+      h.textContent = `${hours.toLocaleString('en-US')} hour${hours === 1 ? '' : 's'}`;
+      sat.textContent = days === 1 ? "That's a whole Saturday" : `That's ${days} full Saturdays`;
+    };
+    n.addEventListener('input', sum); sum();
+  }
+
   // 1. The story: the section is five screens tall; the phone stays pinned while scroll picks the frame.
   const story = $('.story'), heads = $$('.heads > .stack'), ticks = $$('.ticks li');
   const FRAMES = heads.length;
