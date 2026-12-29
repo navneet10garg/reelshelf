@@ -1,6 +1,6 @@
 {
   "name": "reelshelf",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Turn your saved Instagram reels and carousels into a searchable library of short notes with real links, for whatever you care about. Self-hosted; local transcription and OCR.",
   "type": "module",
   "license": "MIT",

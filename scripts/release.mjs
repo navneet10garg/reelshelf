@@ -18,7 +18,10 @@ if (spawnSync('gh', ['release', 'view', tag, '-R', slug], { stdio: 'ignore' }).s
 
 mkdirSync('dist', { recursive: true });
 run('git', ['archive', '--format=tar.gz', '--prefix=reelshelf/', '-o', 'dist/reelshelf.tar.gz', 'HEAD']);
-writeFileSync('dist/notes.md', `Unsavely ${version}.\n\nInstall on a Mac:\n\n\`\`\`\ncurl -fsSL ${REPO.replace('https://github.com/', 'https://raw.githubusercontent.com/')}/main/scripts/install.sh | sh\n\`\`\`\n\nWebsite: ${SITE_URL}\n`);
+// Notes: release-notes/<version>.md when present, then the install lines for Mac and Windows.
+const raw = REPO.replace('https://github.com/', 'https://raw.githubusercontent.com/');
+let changes = ''; try { changes = readFileSync(new URL(`../release-notes/${version}.md`, import.meta.url), 'utf8').trim() + '\n\n'; } catch {}
+writeFileSync('dist/notes.md', `${changes}## Install\n\nMac, in Terminal:\n\n\`\`\`\ncurl -fsSL ${raw}/main/scripts/install.sh | sh\n\`\`\`\n\nWindows 10 and 11, in PowerShell:\n\n\`\`\`\nirm ${raw}/main/scripts/install.ps1 | iex\n\`\`\`\n\nWebsite: ${SITE_URL}\n`);
 // GitHub creates the tag on this exact commit, so no git credentials are needed here (only the GitHub CLI login).
 const head = run('git', ['rev-parse', 'HEAD']);
 console.log(run('gh', ['release', 'create', tag, 'dist/reelshelf.tar.gz', '-R', slug, '--target', head, '--title', `Unsavely ${version}`, '--notes-file', 'dist/notes.md']));
