@@ -123,19 +123,25 @@
     ['“The app or repo from that tech reel, without hunting for it.”', [['g-link', 'The tool or repo', 'github.com/…'], ['g-video', 'The full talk', 'youtube.com/…'], ['g-mail', 'The newsletter issue', 'substack.com/…']]],
     ['“The creator\'s code and their own link, so they still get credit.”', [['g-tag', 'Linen shirt, code SAVE15', "creator's link"], ['g-tag', 'Desk lamp', "from the creator's bio"], ['g-tag', 'Sunscreen, 20% off', "creator's link"]]],
   ];
-  const pq = $('#pq'), pcards = $('#pcards'), tabs = $$('.people button');
+  // Where each person's save came from: [platform mark, what it was].
+  const SRC = [['ig', 'Instagram reel'], ['ig', 'Instagram reel'], ['ig', 'Instagram carousel'], ['ig', 'Instagram reel'], ['rd', 'Reddit post'], ['x', 'X post'], ['x', 'X thread'], ['ig', 'Instagram reel']];
+  const pq = $('#pq'), pcards = $('#pcards'), psrc = $('#psrc'), tabs = $$('.people button');
   function person(i) {
     tabs.forEach((b, k) => b.setAttribute('aria-selected', k === i));
     pq.textContent = PEOPLE[i][0];
+    const [mark, what] = SRC[i] || SRC[0];
+    psrc.querySelector('use').setAttribute('href', `#i-${mark}`);
+    psrc.querySelector('b').textContent = what;
     pcards.replaceChildren(...PEOPLE[i][1].map(([g, b, s]) => {
-      const d = document.createElement('div'); d.className = 'pc';
+      const d = document.createElement('div'); d.className = 'lk';
       const gl = document.createElement('span'); gl.className = `g ${g}`; gl.setAttribute('aria-hidden', 'true');
       const bb = document.createElement('b'); bb.textContent = b;
       const sm = document.createElement('small'); sm.textContent = s;
-      d.append(gl, bb, sm); return d;
+      const ar = document.createElement('i'); ar.textContent = '↗'; ar.setAttribute('aria-hidden', 'true');
+      d.append(gl, bb, sm, ar); return d;
     }));
   }
-  tabs.forEach((b, i) => { b.addEventListener('click', () => person(i)); b.addEventListener('mouseenter', () => person(i)); });
+  tabs.forEach((b, i) => b.addEventListener('click', () => person(i)));
   $('.people').addEventListener('keydown', e => {
     const i = tabs.findIndex(b => b.getAttribute('aria-selected') === 'true');
     const n = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? i - 1 : null;
