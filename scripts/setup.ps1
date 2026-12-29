@@ -77,9 +77,12 @@ Download 'https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v
 }
 
 Say '4/4  Python environment (with gallery-dl, yt-dlp and Windows OCR)'
-if (-not (Test-Path '.venv\Scripts\python.exe')) { $exe, $a = $py.Split(' '); & $exe @a -m venv .venv }
-& .venv\Scripts\python.exe -m pip install -q --upgrade pip
-& .venv\Scripts\python.exe -m pip install -q -r worker\requirements.txt
+# Full paths: PowerShell reads a command starting with ".venv\" as a module name, not a file.
+$VenvPy = Join-Path $Root '.venv\Scripts\python.exe'
+if (-not (Test-Path $VenvPy)) { $exe, $a = $py.Split(' '); & $exe @a -m venv (Join-Path $Root '.venv') }
+if (-not (Test-Path $VenvPy)) { throw "Could not create the Python environment with: $py" }
+& $VenvPy -m pip install -q --upgrade pip
+& $VenvPy -m pip install -q -r (Join-Path $Root 'worker\requirements.txt')
 if ($LASTEXITCODE -ne 0) { throw 'Installing the Python packages failed.' }
 
 if (-not (Test-Path '.env')) { Copy-Item '.env.example' '.env' }
