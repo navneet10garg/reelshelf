@@ -58,6 +58,14 @@
     n.addEventListener('input', sum); sum();
   }
 
+  // 2b. Before and after: the range input moves the divide; the chip on the side you're looking at shows.
+  const ba = $('.ba-frame');
+  if (ba) {
+    const r = $('.ba-range', ba);
+    const set = () => { const v = +r.value; ba.style.setProperty('--x', `${v}%`); ba.dataset.side = v > 62 ? 'before' : v < 38 ? 'after' : ''; };
+    r.addEventListener('input', set); set();
+  }
+
   // 1. The story: the section is five screens tall; the phone stays pinned while scroll picks the frame.
   const story = $('.story'), heads = $$('.heads > .stack'), ticks = $$('.ticks li');
   const FRAMES = heads.length;
