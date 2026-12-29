@@ -10,6 +10,40 @@
   const onNav = () => nav.classList.toggle('solid', scrollY > 40);
   addEventListener('scroll', onNav, { passive: true }); onNav();
 
+  // 1. First screen: the pile drops in, three are kept, they become a digest, the pile clears. Loops while
+  // on screen; with reduced motion it rests on the picking frame.
+  const stage = $('.pile-stage');
+  if (stage) {
+    const num = $('.pc-num', stage), lbl = $('.pc-lbl', stage);
+    const fmt = n => n.toLocaleString('en-US');
+    let raf = 0;
+    const count = (from, to, ms) => {
+      cancelAnimationFrame(raf); const t0 = performance.now();
+      const step = t => { const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3); num.textContent = fmt(Math.round(from + (to - from) * e)); if (k < 1) raf = requestAnimationFrame(step); };
+      raf = requestAnimationFrame(step);
+    };
+    const PHASES = [['0', 3200], ['1', 3000], ['2', 2600], ['3', 3200]];
+    let i = -1, timer = 0, visible = true;
+    const go = () => {
+      i = (i + 1) % PHASES.length;
+      const [ph, ms] = PHASES[i];
+      if (ph === '0') {
+        stage.dataset.phase = 'r'; void stage.offsetWidth;
+        stage.dataset.phase = '0'; lbl.textContent = 'saved, 0 opened'; count(1186, 1430, 1600);
+      } else {
+        stage.dataset.phase = ph;
+        if (ph === '2') { lbl.textContent = 'left to go through'; count(1430, 0, 1400); }
+        if (ph === '3') lbl.textContent = 'left. 3 kept, the rest cleared';
+      }
+      timer = setTimeout(() => { if (visible && !document.hidden) go(); else timer = 0; }, ms);
+    };
+    if (still.matches) { stage.dataset.phase = '1'; }
+    else {
+      new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible && !timer) go(); }, { threshold: 0.25 }).observe(stage);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden && visible && !timer) go(); });
+    }
+  }
+
   // 1. The story: the section is five screens tall; the phone stays pinned while scroll picks the frame.
   const story = $('.story'), heads = $$('.heads > .stack'), ticks = $$('.ticks li');
   const FRAMES = heads.length;

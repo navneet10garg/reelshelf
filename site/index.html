@@ -33,14 +33,64 @@
 
 <main id="main">
 
-<!-- 1. The one orchestrated moment: a saved reel becomes a note, as you scroll. -->
-<section class="story" id="top" aria-label="How a saved reel becomes a note">
+<!-- 1. First screen: the pile of saves, picked, turned into a digest, cleared. One orchestrated loop. -->
+<section class="hero" id="top" aria-labelledby="hero-h">
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <h1 class="stack" id="hero-h"><span>Saved to get better.</span><span>Still not opened.</span><span>Now, cleared weekly.</span></h1>
+      <p class="lede">Every reel, X post and Reddit thread you saved was a small promise to the person you want to be. Unsavely reads them all, keeps the ones worth your time and sends you a short weekly digest with the links. The pile shrinks, and so does the list in your head.</p>
+      <div class="cta"><a class="btn big only-site" data-stat="hero-get" href="#install">Get Unsavely, free</a><a class="btn big only-app" href="/?setup">Set up my library</a><a class="textlink" data-stat="hero-note" href="#note">See a full note</a></div>
+      <p class="hero-fine">Instagram, X and Reddit. Free, open source, and it runs on your own computer.</p>
+    </div>
+
+    <figure class="pile-stage" data-phase="0" aria-label="A pile of 1,430 saved posts. Unsavely keeps three worth reading, skips the memes, turns the three into a weekly digest and clears the rest.">
+      <div class="pile-count" aria-hidden="true"><b class="pc-num">1,430</b><span class="pc-lbl">saved, 0 opened</span></div>
+      <div class="pile" aria-hidden="true">
+          <article class="pc ig p1"><i class="th"></i><div class="pc-t"><b>Morning routine of a CEO</b><small>Instagram, saved 1 yr ago</small></div></article>
+          <article class="pc rd p2"><i class="th"></i><div class="pc-t"><b>Budget sheet that finally worked</b><small>r/personalfinance, saved 9 mo ago</small></div></article>
+          <article class="pc x p3"><i class="th"></i><div class="pc-t"><b>How I learned to code at 30</b><small>X, bookmarked 11 mo ago</small></div></article>
+          <article class="pc x p4"><i class="th"></i><div class="pc-t"><b>Every AI tool I use, ranked</b><small>X, bookmarked 7 mo ago</small></div></article>
+          <article class="pc ig p5"><i class="th"></i><div class="pc-t"><b>Sourdough for beginners</b><small>Instagram, saved 8 mo ago</small></div></article>
+          <article class="pc rd p6"><i class="th"></i><div class="pc-t"><b>Best free design courses?</b><small>r/UXDesign, saved 6 mo ago</small></div></article>
+          <article class="pc ig p7 skip"><i class="th"></i><div class="pc-t"><b>When the code works first try</b><small>Instagram, saved 5 mo ago</small></div><em class="badge drop">Skipped: meme</em></article>
+          <article class="pc ig p8 pick"><i class="th"></i><div class="pc-t"><b>15-minute mobility routine</b><small>Instagram, saved 98 days ago</small></div><em class="badge keep">Worth keeping</em></article>
+          <article class="pc ig p9 pick"><i class="th"></i><div class="pc-t"><b>5 books that changed how I think</b><small>Instagram, saved 214 days ago</small></div><em class="badge keep">Worth keeping</em></article>
+          <article class="pc x p10"><i class="th"></i><div class="pc-t"><b>Thread: write every day for a year</b><small>X, bookmarked 4 mo ago</small></div></article>
+          <article class="pc rd p11 pick"><i class="th"></i><div class="pc-t"><b>The 2-minute rule finally clicked</b><small>r/getdisciplined, saved 1 yr ago</small></div><em class="badge keep">Worth keeping</em></article>
+          <article class="pc x p12 skip"><i class="th"></i><div class="pc-t"><b>Hot take, ratioed</b><small>X, bookmarked 3 mo ago</small></div><em class="badge drop">Skipped: meme</em></article>
+          <article class="pc ig p13"><i class="th"></i><div class="pc-t"><b>Learn Figma in 10 minutes</b><small>Instagram, saved 2 mo ago</small></div></article>
+          <article class="pc rd p14"><i class="th"></i><div class="pc-t"><b>Weekend trip under $300</b><small>r/travel, saved 3 weeks ago</small></div></article>
+      </div>
+      <div class="scan" aria-hidden="true"></div>
+      <div class="digest" aria-hidden="true">
+        <header><span class="glyph"><i></i><i></i><i></i></span><b>Your weekly digest</b><small>3 notes, 7 links</small></header>
+        <ol>
+          <li><b>5 books that changed how I think</b><small>5 books, with links</small></li>
+          <li><b>The 2-minute rule, in one paragraph</b><small>1 essay</small></li>
+          <li><b>A 15-minute mobility routine</b><small>The moves, in order</small></li>
+        </ol>
+        <footer><span class="ok"></span>Backlog cleared. Nothing left hanging.</footer>
+      </div>
+      <ol class="phases" aria-hidden="true"><li>Your saves pile up</li><li>Unsavely keeps what matters</li><li>A short weekly digest</li><li>The pile is gone</li></ol>
+    </figure>
+  </div>
+</section>
+
+<ul class="facts" aria-label="At a glance">
+  <li>Instagram, X and Reddit saves</li>
+  <li>Reads what's said and what's on screen</li>
+  <li>Your library stays on your computer</li>
+  <li>Free and open source</li>
+</ul>
+
+<!-- 2. One reel, up close: it becomes a note, as you scroll. -->
+<section class="story" id="watch" aria-label="How a saved reel becomes a note">
   <div class="story-pin">
     <div class="ghost" aria-hidden="true">Unsavely</div>
     <div class="story-grid">
       <div class="story-copy">
         <div class="heads" aria-live="polite">
-          <h1 class="stack" data-s="0"><span>You saved it.</span><span>You never went back.</span><span>Until now.</span></h1>
+          <h2 class="stack" data-s="0"><span>Take one saved reel.</span><span>Unsavely watches it,</span><span>so you don't have to.</span></h2>
           <h2 class="stack" data-s="1"><span>It listens.</span><span>It reads the slides.</span><span>It skips the memes.</span></h2>
           <h2 class="stack" data-s="2"><span>Every book.</span><span>Every video.</span><span>Found for you.</span></h2>
           <h2 class="stack" data-s="3"><span>One reel.</span><span>One short note.</span><span>Every link in it.</span></h2>
@@ -104,38 +154,6 @@
   </div>
 </section>
 
-<ul class="facts" aria-label="At a glance">
-  <li>Instagram, X and Reddit saves</li>
-  <li>Reads what's said and what's on screen</li>
-  <li>Your library stays on your computer</li>
-  <li>Free and open source</li>
-</ul>
-
-<!-- 2. The problem -->
-<section class="band dark problem">
-  <div class="wrap split">
-    <div>
-      <h2 class="stack"><span>You saved it.</span><span>You meant to go back.</span><span>You didn't.</span></h2>
-      <p class="lede">Your Saved tab is full of books you meant to read, videos you meant to watch and recipes you meant to cook. There's no search and no notes, so the book someone named halfway through a reel is as good as gone.</p>
-      <ol class="journey" aria-label="What usually happens to a saved reel">
-        <li><b>Save</b><span>One tap. It feels like progress.</span></li>
-        <li><b>Forget</b><span>It sinks under a hundred newer saves.</span></li>
-        <li><b>Search</b><span>Scroll and try to remember who posted it.</span></li>
-        <li><b>Give up</b><span>The book never gets read.</span></li>
-      </ol>
-    </div>
-    <figure class="sink" aria-label="A Saved tab with 1,430 posts and a search that finds nothing">
-      <div class="sink-phone">
-        <div class="sink-screen">
-          <div class="sink-top"><b>Saved</b><small>1,430 posts</small></div>
-          <div class="sink-search"><span class="q">that book from the reel</span><span class="none">No results</span></div>
-          <div class="sink-grid"><div class="sink-roll"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
-        </div>
-      </div>
-      <figcaption class="sink-note"><span class="pin"></span><b>Saved 214 days ago</b><small>The book was named at 0:14</small></figcaption>
-    </figure>
-  </div>
-</section>
 
 <!-- 3. How it works: a real sequence -->
 <section class="sec how" id="how">
