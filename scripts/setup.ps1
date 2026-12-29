@@ -30,12 +30,20 @@ function Download($url, $out) {
 
 Say '1/4  System tools (ffmpeg, Python, whisper.cpp)'
 if (-not (Have 'ffmpeg')) { WingetInstall 'Gyan.FFmpeg' 'ffmpeg' }
-$py = $null
-foreach ($c in @('py -3.12', 'py -3', 'python')) {
-  $exe, $a = $c.Split(' ')
-  if (Have $exe) { try { & $exe @a -c "import sys; assert sys.version_info >= (3, 10)" 2>$null; if ($LASTEXITCODE -eq 0) { $py = $c; break } } catch {} }
+# Find a Python 3.10+ and keep its full path (python.exe may be the Microsoft Store stub, so ask Python itself).
+function FindPython {
+  foreach ($c in @(@('python'), @('py', '-3.12'), @('py', '-3'), @('python3'))) {
+    if (-not (Have $c[0])) { continue }
+    $rest = if ($c.Count -gt 1) { @($c[1..($c.Count - 1)]) } else { @() }
+    try { $out = & $c[0] @rest -c "import sys; print(sys.executable if sys.version_info >= (3, 10) else '')" 2>$null | Select-Object -Last 1 } catch { continue }
+    if ($LASTEXITCODE -eq 0 -and $out -and (Test-Path "$out")) { return "$out" }
+  }
+  return $null
 }
-if (-not $py) { WingetInstall 'Python.Python.3.12' 'Python 3.12'; $py = 'py -3.12'; if (-not (Have 'py')) { $py = 'python' } }
+$py = FindPython
+if (-not $py) { WingetInstall 'Python.Python.3.12' 'Python 3.12'; $py = FindPython }
+if (-not $py) { throw 'Python 3.10 or newer is needed. Install it from python.org, then run this again.' }
+Write-Host "Python: $py"
 
 $whisperDir = Join-Path $Root 'tools\whisper'
 if (-not (Test-Path (Join-Path $whisperDir 'whisper-cli.exe'))) {
@@ -79,7 +87,7 @@ Download 'https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v
 Say '4/4  Python environment (with gallery-dl, yt-dlp and Windows OCR)'
 # Full paths: PowerShell reads a command starting with ".venv\" as a module name, not a file.
 $VenvPy = Join-Path $Root '.venv\Scripts\python.exe'
-if (-not (Test-Path $VenvPy)) { $exe, $a = $py.Split(' '); & $exe @a -m venv (Join-Path $Root '.venv') }
+if (-not (Test-Path $VenvPy)) { & $py -m venv (Join-Path $Root '.venv') }
 if (-not (Test-Path $VenvPy)) { throw "Could not create the Python environment with: $py" }
 & $VenvPy -m pip install -q --upgrade pip
 & $VenvPy -m pip install -q -r (Join-Path $Root 'worker\requirements.txt')
