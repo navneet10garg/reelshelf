@@ -49,7 +49,11 @@ if (-not (Test-Path (Join-Path $whisperDir 'whisper-cli.exe'))) {
   Download $asset.browser_download_url $zip
   $tmp = Join-Path $env:TEMP 'unsavely-whisper'
   if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
-  Expand-Archive $zip $tmp -Force
+  New-Item -ItemType Directory -Force $tmp | Out-Null
+  # tar.exe (built into Windows 10 and 11) unzips too, and avoids Expand-Archive breaking when Windows
+  # PowerShell is started from PowerShell 7.
+  & tar.exe -xf $zip -C $tmp
+  if ($LASTEXITCODE -ne 0) { throw 'Could not unpack whisper.cpp.' }
   $cli = Get-ChildItem $tmp -Recurse -Filter 'whisper-cli.exe' | Select-Object -First 1
   if (-not $cli) { throw 'whisper-cli.exe was not in the download.' }
   New-Item -ItemType Directory -Force $whisperDir | Out-Null

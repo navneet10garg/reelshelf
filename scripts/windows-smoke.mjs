@@ -4,8 +4,8 @@ import { spawnSync, spawn } from 'node:child_process';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { resolveBin, spawnBin } from '../../server/bin.mjs';
-import { config } from '../../server/config.mjs';
+import { resolveBin, spawnBin } from '../server/bin.mjs';
+import { config } from '../server/config.mjs';
 
 const fail = m => { console.error(`FAIL ${m}`); process.exit(1); };
 const ok = m => console.log(`ok   ${m}`);

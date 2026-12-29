@@ -21,7 +21,11 @@ before(async () => {
   for (let i = 0; i < 50; i++) { try { await call('GET', '/api/settings'); return; } catch { await new Promise(r => setTimeout(r, 100)); } }
   throw new Error('server did not start');
 });
-after(() => { srv?.kill(); rmSync(dir, { recursive: true, force: true }); });
+after(async () => {
+  // Wait for the server to exit: Windows keeps its files locked until then.
+  if (srv && srv.exitCode === null) await new Promise(r => { srv.once('exit', r); srv.kill(); });
+  try { rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch {}
+});
 
 const own = `http://127.0.0.1:${PORT}`;
 const json = { 'content-type': 'application/json' };

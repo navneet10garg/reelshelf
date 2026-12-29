@@ -39,4 +39,4 @@ jobs:
           CI: 'true'
         run: npm run setup
       - name: Windows smoke test
-        run: node test/windows/smoke.mjs
+        run: node scripts/windows-smoke.mjs
